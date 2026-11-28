@@ -306,8 +306,9 @@
   function update() {
     const c = readConstraints();
     if (!c.seed) {
-      clearResults('Invalid seed');
-      showNotice('Enter a valid eight-character Isaac seed. The checksum character is validated by the game encoding.');
+      clearResults(c.seedText ? 'Invalid seed' : '');
+      if (c.seedText) showNotice('Enter a valid eight-character Isaac seed. The checksum character is validated by the game encoding.');
+      else hideNotice();
       return;
     }
     if (c.pickupError) {
