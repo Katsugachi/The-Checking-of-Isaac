@@ -75,7 +75,7 @@
     const n = Math.floor(Number(v));
     return Number.isFinite(n) ? Math.max(lo, Math.min(hi, n)) : lo;
   }
-  function pct(x) { return `${(x * 100).toFixed(1).replace(/\.0$/, '')}%`; }
+  function pct(x) { return `${(Math.max(0, Math.min(1, x)) * 100).toFixed(1).replace(/\.0$/, '')}%`; }
   function hex(n) { return '0x' + (n >>> 0).toString(16).toUpperCase().padStart(8, '0'); }
   function roomType(type) { return ROOM_TYPES[type] || ROOM_TYPES[1]; }
   function itemName(id) {
