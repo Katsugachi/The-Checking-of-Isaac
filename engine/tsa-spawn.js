@@ -257,6 +257,7 @@
         const ic = pickup.variant === VARIANT.COLLECTIBLE ? pools.config(pickup.subtype) : null;
         if (devilLike) {
             if (pickup.variant !== VARIANT.COLLECTIBLE) return PRICE.SPIKES;
+            if (pools.ctx.keeper) return ic ? ic[IC.DEVIL_PRICE] * PRICE.COLLECTIBLE : PRICE.COLLECTIBLE;
             return ic ? -ic[IC.DEVIL_PRICE] : -1;
         }
         let price;
