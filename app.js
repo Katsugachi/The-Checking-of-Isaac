@@ -591,10 +591,11 @@
     if (p.variant === 20) return ['Pickup', 'Penny', 'Nickel', 'Dime'][p.subtype] || `Coin ${p.subtype}`;
     if (p.variant === 30) return p.subtype === 2 ? 'Key ring' : 'Key';
     if (p.variant === 40) return p.subtype === 4 ? 'Double bomb' : 'Bomb';
-    if (p.variant === 69) return p.subtype ? `Card/rune ${p.subtype}` : 'Card/rune';
+    if (p.variant === 69) return 'Grab bag';
     if (p.variant === 70) return 'Pill';
-    if (p.variant === 90) return 'Trinket';
-    if (p.variant === 300) return 'Battery';
+    if (p.variant === 90) return 'Battery';
+    if (p.variant === 300) return p.subtype ? `Card/rune ${p.subtype}` : 'Card/rune';
+    if (p.variant === 350) return 'Trinket';
     return `Pickup ${p.variant}/${p.subtype}`;
   }
 
