@@ -1,3 +1,22 @@
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url("assets/fonts/google-sans-flex-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url("assets/fonts/google-sans-flex-500.ttf") format("truetype");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Google Sans Flex";
+  src: url("assets/fonts/google-sans-flex-700.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   --bg: #090807;
@@ -9,7 +28,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 "Google Sans Flex", system-ui, sans-serif; }
 button, input, select { font: inherit; color: inherit; }
 
 .topbar {
@@ -26,7 +45,6 @@ button, input, select { font: inherit; color: inherit; }
 
 h1 {
   margin: 0;
-  font-family: Georgia, serif;
   font-size: 20px;
   font-weight: 700;
   letter-spacing: .02em;
@@ -78,7 +96,7 @@ button.active { border-color: var(--accent); color: var(--accent); }
 .route-cell button { padding: 0 4px; border: 0; background: none; color: inherit; }
 .route-cell button.on { color: var(--accent); }
 
-main { width: min(1380px, 100%); margin: 0 auto; padding: 12px 14px 32px; }
+main { width: 100%; margin: 0; padding: 12px 14px 32px; }
 .notice { margin-bottom: 10px; padding: 8px 10px; border: 1px solid #77512d; color: #e7be7c; background: #20150c; }
 .runline { display: flex; gap: 12px; align-items: baseline; margin-bottom: 8px; }
 .runline strong { font-size: 15px; }
@@ -99,7 +117,7 @@ main { width: min(1380px, 100%); margin: 0 auto; padding: 12px 14px 32px; }
 }
 .floor-card.current { outline: 1px solid var(--accent); }
 .floor-heading { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
-.floor-heading h2 { margin: 0; font-size: 16px; font-family: Georgia, serif; font-weight: 600; }
+.floor-heading h2 { margin: 0; font-size: 16px;  font-weight: 600; }
 .floor-heading span { color: var(--muted); font-size: 12px; }
 
 .map-wrap { overflow: auto; padding: 8px; background: #050505; border: 1px solid #211b17; }
