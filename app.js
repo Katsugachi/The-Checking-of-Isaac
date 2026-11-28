@@ -465,6 +465,33 @@
     29: 'IconUltraSecretRoom',
   };
 
+  function roomTileFrame(shape, state) {
+    const small = shape <= 3;
+    const vertical = shape === 4 || shape === 5;
+    const horizontal = shape === 6 || shape === 7;
+    const large = shape >= 8;
+    let x;
+    let y;
+    if (small) {
+      x = 108 + (shape - 1) * 18;
+      y = state === 'current' ? 112 : state === 'visited' ? 48 : 176;
+    } else if (vertical) {
+      x = 108 + (shape - 4) * 18;
+      y = state === 'current' ? 64 : state === 'visited' ? 0 : 128;
+    } else if (horizontal) {
+      x = 108 + (shape - 6) * 36;
+      y = state === 'current' ? 96 : state === 'visited' ? 32 : 160;
+    } else if (large) {
+      const row = shape <= 10 ? 0 : 1;
+      x = (shape <= 10 ? 144 + (shape - 8) * 36 : 180 + (shape - 11) * 36);
+      y = (state === 'current' ? 64 : state === 'visited' ? 0 : 128) + row * 32;
+    } else {
+      x = 108;
+      y = 176;
+    }
+    return [x, y, TSA.geo.DIMENSIONS[shape][0] * 36, TSA.geo.DIMENSIONS[shape][1] * 32];
+  }
+
   function renderMap(f) {
     const grid = h('div', 'map-grid');
     grid.setAttribute('role', 'img');
@@ -486,12 +513,19 @@
       const isStart = startRoom && room.id === startRoom.id;
       const cell = h('div', `map-cell ${isStart ? 'start' : ''} ${rt.hidden ? 'secret' : ''} ${room.skipped ? 'skipped' : ''}`);
       cell.title = `${rt.name}${isStart ? ' · start' : ''}`;
-      cell.appendChild(h('div', 'map-tile'));
-      if (room.x === x && room.y === y && ICON_BY_ROOM[room.type] && data.minimapIcons[ICON_BY_ROOM[room.type]]) {
-        const crop = data.minimapIcons[ICON_BY_ROOM[room.type]];
-        cell.classList.add('anchor');
-        cell.style.setProperty('--icon-url', 'url("assets/ui/minimap_icons.png")');
-        cell.style.setProperty('--icon-pos', `-${crop[0] * 2}px -${crop[1] * 2}px`);
+      if (room.x === x && room.y === y) {
+        const frame = roomTileFrame(room.shape, isStart ? 'current' : 'unvisited');
+        const tile = h('div', 'map-tile');
+        tile.style.width = `${frame[2]}px`;
+        tile.style.height = `${frame[3]}px`;
+        tile.style.backgroundPosition = `-${frame[0] * 2}px -${frame[1] * 2}px`;
+        if (ICON_BY_ROOM[room.type] && data.minimapIcons[ICON_BY_ROOM[room.type]]) {
+          const crop = data.minimapIcons[ICON_BY_ROOM[room.type]];
+          const icon = h('div', 'map-icon');
+          icon.style.backgroundPosition = `-${crop[0] * 2}px -${crop[1] * 2}px`;
+          tile.appendChild(icon);
+        }
+        cell.appendChild(tile);
       }
       if (room.type === 4) {
         const key = TSA.run.treasureKey(f.n, f.lane, room.index);

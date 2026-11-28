@@ -91,7 +91,7 @@ main { width: min(1380px, 100%); margin: 0 auto; padding: 12px 14px 32px; }
 .floor-list { display: grid; gap: 10px; }
 .floor-card {
   display: grid;
-  grid-template-columns: minmax(320px, 430px) minmax(0, 1fr);
+  grid-template-columns: 486px minmax(0, 1fr);
   gap: 16px;
   padding: 10px;
   border: 1px solid var(--line);
@@ -105,28 +105,31 @@ main { width: min(1380px, 100%); margin: 0 auto; padding: 12px 14px 32px; }
 .map-wrap { overflow: auto; padding: 8px; background: #050505; border: 1px solid #211b17; }
 .map-grid {
   display: grid;
-  grid-template-columns: repeat(13, 32px);
+  grid-template-columns: repeat(13, 36px);
   grid-auto-rows: 32px;
   width: max-content;
   image-rendering: pixelated;
 }
-.map-cell { position: relative; width: 32px; height: 32px; }
+.map-cell { position: relative; width: 36px; height: 32px; }
 .map-cell.empty { visibility: hidden; }
 .map-tile {
-  position: absolute; top: 0; left: -2px; width: 36px; height: 32px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
   background-image: url("assets/ui/minimap2.png");
   background-size: 512px 512px;
-  background-position: -216px -96px;
   image-rendering: pixelated;
+  pointer-events: none;
 }
-.map-cell.start .map-tile { background-position: -216px -224px; }
-.map-cell.secret .map-tile, .map-cell.hidden .map-tile { background-position: -216px -352px; }
-.map-cell.anchor::after {
-  content: "";
-  position: absolute; inset: 0;
-  background-image: var(--icon-url);
+.map-icon {
+  position: absolute;
+  left: calc(50% - 16px);
+  top: calc(50% - 16px);
+  width: 32px;
+  height: 32px;
+  background-image: url("assets/ui/minimap_icons.png");
   background-size: 256px 352px;
-  background-position: var(--icon-pos);
   image-rendering: pixelated;
 }
 .map-cell.clickable { cursor: pointer; }
