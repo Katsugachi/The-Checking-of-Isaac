@@ -584,7 +584,14 @@
     for (const reward of rewards) {
       if (reward && reward.item) list.appendChild(itemVisual({ item: reward.item }, rewards.length > 1 && reward.bossId !== undefined ? bossName(reward.bossId) : ''));
       for (const option of (reward && reward.options) || []) list.appendChild(itemVisual({ item: option.item }, 'options'));
-      if (reward && reward.extra) list.appendChild(itemVisual({ item: reward.extra.item }, reward.extra.item ? 'extra' : `trinket ${reward.extra.trinket}`));
+      if (reward && reward.extra) {
+        if (reward.extra.item) list.appendChild(itemVisual({ item: reward.extra.item }, 'extra'));
+        else {
+          const row = h('div', 'item-row');
+          row.append(h('span', '', `Trinket ${reward.extra.trinket}`), h('small', '', 'extra'));
+          list.appendChild(row);
+        }
+      }
     }
     if (list.children.length) box.appendChild(list);
     return box;
