@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Inspect Isaac floor layouts and item outcomes without hiding the run constraints that change them.">
+  <meta name="color-scheme" content="dark">
+  <title>The Checking of Isaac</title>
+  <link rel="icon" href="./assets/isaac-loader-frame.png" type="image/png">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a href="#results" class="skip">Skip to results</a>
+  <header class="top">
+    <div class="frame top-inner">
+      <a class="brand" href="./" aria-label="The Checking of Isaac home">
+        <img src="./assets/isaac-loader-frame.png" alt="" width="31" height="31">
+        <span>THE CHECKING <em>OF</em> ISAAC</span>
+      </a>
+      <span class="port-label">ISAAC SEED WORKBENCH</span>
+    </div>
+  </header>
+  <main class="frame">
+    <section class="intro" aria-labelledby="title">
+      <p class="eyebrow"><span class="pin"></span> SEED INSPECTOR</p>
+      <h1 id="title">Before you descend.</h1>
+      <p class="intro-copy">Inspect floor maps, starting rooms, and item sources from the game. A matching run recording shows what happened, not what a future floor will contain.</p>
+    </section>
+    <div class="layout">
+      <aside class="panel input-panel" aria-labelledby="inputs">
+        <header class="panel-heading">
+          <div><p class="eyebrow">01 / INPUTS</p><h2 id="inputs">Run setup</h2></div>
+        </header>
+        <form id="run-form">
+          <label for="seed">Run seed</label>
+          <input id="seed" name="seed" placeholder="XXXX XXXX" type="text" inputmode="text" autocorrect="off" autocapitalize="characters" spellcheck="false" required maxlength="16" aria-describedby="seed-hint">
+          <p class="muted hint" id="seed-hint">Use the eight characters shown in the pause menu.</p>
+          <div class="field-pair">
+            <div><label for="character">Character</label><select name="character" id="character" aria-describedby="character-hint"></select></div>
+            <div><label for="difficulty">Difficulty</label><select name="difficulty" id="difficulty"><option value="normal">Normal</option><option value="hard">Hard</option><option value="greed">Greed</option><option value="greedier">Greedier</option></select></div>
+          </div>
+          <p class="muted hint player-hint" id="character-hint">Fresh solo runs only. Characters with multiple player entities are unsupported.</p>
+          <label for="route">Route</label>
+          <select id="route" name="route" aria-describedby="route-hint">
+            <option value="unspecified">Not decided</option><option value="mother">Mother / Corpse</option><option value="chest">The Chest</option><option value="dark-room">Dark Room</option><option value="beast">The Beast / Ascent</option><option value="hush">Hush / Blue Womb</option><option value="delirium">Delirium / The Void</option><option value="mega-satan">Mega Satan</option><option value="ultra-greed">Ultra Greed</option>
+          </select>
+          <p class="muted hint" id="route-hint">Planning a route does not guarantee its entrances will open.</p>
+          <label for="unlockProfile">Save profile ID or checksum</label>
+          <input id="unlockProfile" name="unlockProfile" type="text" placeholder="Unknown" maxlength="240" aria-describedby="profile-hint">
+          <p class="muted hint" id="profile-hint">An unknown save means the eligible item pools are not established.</p>
+          <details class="advanced">
+            <summary>Record choices that affect the run</summary>
+            <label for="actions">Action log <span class="optional">optional</span></label>
+            <textarea id="actions" name="actions" rows="3" maxlength="8000" aria-describedby="actions-hint" placeholder="One relevant action per line"></textarea>
+            <p class="muted hint" id="actions-hint">Record relevant pickups, rerolls, deal choices, and route actions in order.</p>
+          </details>
+          <div class="recording" id="recording-box">
+            <label for="recording">Run recording <span class="optional" id="recording-required">required for maps</span></label>
+            <input type="file" id="recording" accept=".json,application/json" aria-describedby="recording-hint">
+            <p class="muted hint" id="recording-hint">Attach a supported JSON recording from the game. It is read locally in this browser. The seed and run setup must match the file.</p>
+            <button class="plain file-action" type="button" id="apply-recording" hidden>Use recorded run setup</button>
+            <button class="plain" type="button" id="clear-recording" hidden>Remove attachment</button>
+          </div>
+          <button class="submit" id="submit" type="submit">Check run <span aria-hidden="true">✦</span></button>
+          <section id="native-mode" class="native-mode" aria-labelledby="native-label" hidden>
+            <h3 id="native-label">Local first-floor generation</h3>
+            <p id="native-hint" class="muted hint">Runs the supported game port as Isaac on Normal with a fresh disposable save and no custom actions. Does not generate later floors or unseen items.</p>
+            <button type="button" id="generate" class="generate" aria-describedby="native-hint">Generate first-floor map</button>
+            <p id="native-eligibility" class="muted hint" hidden>Select Isaac and Normal, leave the route undecided, and clear any recording, custom save, or actions.</p>
+          </section>
+          <p id="form-message" class="form-message" role="alert" hidden></p>
+        </form>
+      </aside>
+      <section class="panel result-panel" id="results" tabindex="-1" aria-labelledby="result-title">
+        <header class="panel-heading result-heading">
+          <div><p class="eyebrow">02 / RESULTS</p><h2 id="result-title">Floor atlas</h2></div>
+          <span id="result-status" class="status" role="status">Awaiting seed</span>
+        </header>
+        <div id="used-config" class="used-config" hidden></div>
+        <div id="result-content"></div>
+        <div id="constraint-strip" class="constraint-strip">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 22 21H2L12 2.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9v5m0 2.6V18" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <div><h3>Same seed does not mean same run.</h3><p>Game build, unlock state, and route matter. Choices that change item pools or deal eligibility can change later outcomes.</p></div>
+        </div>
+      </section>
+    </div>
+    <footer class="footer"><span>THE CHECKING OF ISAAC</span><span>Unofficial fan project · Results are version-specific</span></footer>
+  </main>
+  <noscript><p class="frame">JavaScript is required to inspect seeds.</p></noscript>
+</body>
+</html>

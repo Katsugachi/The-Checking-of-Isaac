@@ -1,0 +1,11 @@
+node_modules/
+.coverage/
+.cache/
+.scratch/
+.private/
+*.wasm
+*.dat
+*.apk
+*.zip
+*.log
+port-local/
