@@ -489,6 +489,13 @@
       }
       if (room.type === 4) {
         cell.classList.add('clickable');
+        cell.tabIndex = 0;
+        cell.setAttribute('role', 'button');
+        cell.addEventListener('keydown', ev => {
+          if (ev.key !== 'Enter' && ev.key !== ' ') return;
+          ev.preventDefault();
+          cell.click();
+        });
         cell.addEventListener('click', () => {
           const key = TSA.run.treasureKey(f.n, f.lane, room.index);
           const baseline = $('enterTreasureRooms').checked;
