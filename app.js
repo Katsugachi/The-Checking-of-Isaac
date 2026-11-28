@@ -607,7 +607,8 @@
     const isDevil = which === 'devil';
     const deal = f.deals && f.deals[which];
     let note = '';
-    if (f.deals && f.deals.doorChances) note = pct(f.deals.doorChances.clean || 0);
+    if (f.deals && !f.deals.possible) note = 'no door · reference';
+    else if (f.deals && f.deals.doorChances) note = isDevil ? `${pct(f.deals.doorChances.clean || 0)} door` : 'same door';
     const box = block(isDevil ? 'Devil' : 'Angel', note);
     if (!deal) {
       box.appendChild(h('div', 'muted', 'None'));
