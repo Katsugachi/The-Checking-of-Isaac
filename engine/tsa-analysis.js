@@ -313,15 +313,16 @@
             const at = layoutOf(room);
             const rec = spawn.roomRecord(data.items, at.stage, at.row);
             if (!rec) continue;
-            // a Treasure Room left out spawns nothing: what it would hold comes from a copy of the pools
-            const roomPools = room.skipped ? pools.clone() : pools;
+            // A room left out spawns nothing in the live run: forecast its contents from a copy of the pools.
+            const unentered = room.skipped || (room.type === RT.PLANETARIUM && env.run && !env.run.s.enterPlanetariums);
+            const roomPools = unentered ? pools.clone() : pools;
             const pickups = spawn.roomPickups(roomPools, rec, room.seeds.spawn, {});
             addRerolls(pickups, rec, roomPools);
             if (pickups.length) {
                 // choice: an "options" Treasure Room (layout subtype 1 or 3) – only one of its items can be taken
                 const choice = room.type === RT.TREASURE && (at.subtype === OPTIONS_SUBTYPE[0] || at.subtype === OPTIONS_SUBTYPE[2]);
                 f.items.push({ room: room.id, type: room.type, pickups, shop: pickups.shop || null, skipped: !!room.skipped,
-                    moreOptions: !!room.optionsLayout, choice });
+                    unentered, moreOptions: !!room.optionsLayout, choice });
             }
         }
         if (bossRoom && bossRoom.seeds && !NO_REWARD_STAGES.includes(f.stage) && f.stage <= LAST_REWARD_STAGE) {
