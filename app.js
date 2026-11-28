@@ -522,7 +522,13 @@
         if (ICON_BY_ROOM[room.type] && data.minimapIcons[ICON_BY_ROOM[room.type]]) {
           const crop = data.minimapIcons[ICON_BY_ROOM[room.type]];
           const icon = h('div', 'map-icon');
-          icon.style.backgroundPosition = `-${crop[0] * 2}px -${crop[1] * 2}px`;
+          const bx = crop[4] === undefined ? 0 : crop[4];
+          const by = crop[5] === undefined ? 0 : crop[5];
+          const bw = crop[6] === undefined ? crop[2] : crop[6] - crop[4];
+          const bh = crop[7] === undefined ? crop[3] : crop[7] - crop[5];
+          const dx = (32 - bw * 2) / 2 - bx * 2;
+          const dy = (32 - bh * 2) / 2 - by * 2;
+          icon.style.backgroundPosition = `${-crop[0] * 2 + dx}px ${-crop[1] * 2 + dy}px`;
           tile.appendChild(icon);
         }
         cell.appendChild(tile);
