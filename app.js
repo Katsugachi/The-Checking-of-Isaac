@@ -386,7 +386,7 @@
     const seedText = TSA.rng.seedToString(c.seed);
     $('run-title').textContent = seedText;
     const xlCount = result.floors.filter(f => f.xl).length;
-    $('run-subtitle').textContent = `${characterName(c.character)} · ${c.hard ? 'Hard' : 'Normal'}${xlCount ? ` · ${xlCount} XL` : ''}`;
+    $('run-subtitle').textContent = `${characterName(c.character)} · ${c.hard ? 'Hard' : 'Normal'} · ${c.unlocks === 'all' ? 'all unlocks' : c.unlocks === 'save' ? 'save unlocks' : 'fresh unlocks'}${xlCount ? ` · ${xlCount} XL` : ''}`;
     renderFloorNav(result);
     renderEden(c, result);
     const list = clear($('floors'));
