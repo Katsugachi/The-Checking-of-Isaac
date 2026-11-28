@@ -36,3 +36,9 @@ Before opening a PR as ready, record five independently selected, previously unt
 ## Serialization reference
 
 `isaac-seed.mjs` parses the canonical alphabet and seed checksum documented in [Eden Generation](https://bindingofisaacrebirth.wiki.gg/wiki/Eden_Generation), cross-checked against the format described by the [independent seed generator](https://gist.github.com/ChildishGiant/bf39d195dbdc9093417bc8f5b85b57e8). The codec uses nonzero unsigned 32-bit seeds. Lowercase and spacing are UI normalization. It intentionally requires the displayed canonical characters rather than guessing transcription aliases. Tests include the port driver example plus checksum rejection, unsigned boundaries, and deterministic round trips; they do not establish that the predictor matches game generation.
+
+## What must exist before calling this a predictor
+
+The current action log explains a recording; it is not an executable replay format. A future forecasting mode needs a pinned scenario manifest that records the game, profile and starting loadout and executes a defined sequence of room entries, pickups, damage/deal decisions, rerolls and route transitions in an isolated game state. Run the scenario independently of its reference trace, compare each generated floor and offered item to the reference, and stop at the first unverified branch rather than guessing. Branching Devil and Angel outcomes require separate experiments from the same preceding state, not two predictions treated as simultaneous outcomes on one run.
+
+The final acceptance run needs a save that has legitimately unlocked the alternate path. Capture a natural passage through Downpour/Dross, Mines/Ashpit, Mausoleum/Gehenna and Corpse with the relevant doors, knife pieces and encounters. Compare the forecast made before each visit against the actual game. The assisted Corpse smoke in this draft does not meet that gate.

@@ -1,0 +1,2112 @@
+{
+  "kind": "isaac-observation-batch",
+  "recordings": [
+    {
+      "schemaVersion": 1,
+      "kind": "isaac-observation",
+      "portBuild": "tboistable29:cda4007dfedbc010e90d313efaea51a2b73f0cac",
+      "context": {
+        "seed": "EK1K GQEK",
+        "character": "0",
+        "difficulty": "normal",
+        "route": "unspecified",
+        "unlockProfile": "fresh disposable port profile",
+        "actions": [
+          "Start Normal Isaac on a blank save",
+          "Native seed restart",
+          "Sample the starting room before moving"
+        ]
+      },
+      "nativeRun": {
+        "challenge": 0,
+        "continued": false,
+        "difficulty": 0,
+        "event": "run",
+        "playerName": "Isaac",
+        "playerType": 0,
+        "players": 1,
+        "seed": "EK1K GQEK"
+      },
+      "method": "instrumented",
+      "motherDefeatedObserved": false,
+      "floors": [
+        {
+          "id": "1",
+          "name": "Basement I",
+          "status": "observed",
+          "stage": 1,
+          "stageType": 0,
+          "stageSeed": 149416761,
+          "curses": 0,
+          "ascent": false,
+          "rooms": [
+            {
+              "id": "0",
+              "x": 10,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  10,
+                  6
+                ]
+              ],
+              "name": "Dingle (copy)",
+              "type": "boss",
+              "variant": 5021,
+              "dimension": 0,
+              "gridIndex": 88,
+              "safeGridIndex": 88,
+              "shape": 1,
+              "nativeType": 5,
+              "spawnSeed": 1513118062,
+              "awardSeed": 311597151,
+              "decorationSeed": 2334966865,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "1",
+              "x": 8,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  8,
+                  5
+                ]
+              ],
+              "name": "",
+              "type": "super-secret",
+              "variant": 14,
+              "dimension": 0,
+              "gridIndex": 73,
+              "safeGridIndex": 73,
+              "shape": 1,
+              "nativeType": 8,
+              "spawnSeed": 1505004182,
+              "awardSeed": 2740729707,
+              "decorationSeed": 37244868,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "2",
+              "x": 4,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  4,
+                  6
+                ]
+              ],
+              "name": "Shop L1",
+              "type": "shop",
+              "variant": 0,
+              "dimension": 0,
+              "gridIndex": 82,
+              "safeGridIndex": 82,
+              "shape": 1,
+              "nativeType": 2,
+              "spawnSeed": 3715467818,
+              "awardSeed": 4263745276,
+              "decorationSeed": 3306636254,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "3",
+              "x": 3,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  3,
+                  5
+                ]
+              ],
+              "name": "",
+              "type": "treasure",
+              "variant": 4,
+              "dimension": 0,
+              "gridIndex": 68,
+              "safeGridIndex": 68,
+              "shape": 1,
+              "nativeType": 4,
+              "spawnSeed": 1516228101,
+              "awardSeed": 683840763,
+              "decorationSeed": 3958218855,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "4",
+              "x": 7,
+              "y": 7,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  7,
+                  7
+                ]
+              ],
+              "name": "New Room",
+              "type": "sacrifice",
+              "variant": 11,
+              "dimension": 0,
+              "gridIndex": 98,
+              "safeGridIndex": 98,
+              "shape": 1,
+              "nativeType": 13,
+              "spawnSeed": 2673746353,
+              "awardSeed": 4230179326,
+              "decorationSeed": 23403729,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "5",
+              "x": 5,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  5,
+                  6
+                ]
+              ],
+              "name": "",
+              "type": "secret",
+              "variant": 37,
+              "dimension": 0,
+              "gridIndex": 83,
+              "safeGridIndex": 83,
+              "shape": 1,
+              "nativeType": 7,
+              "spawnSeed": 2651126123,
+              "awardSeed": 2069621918,
+              "decorationSeed": 2776255825,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "6",
+              "x": 3,
+              "y": 7,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  3,
+                  7
+                ]
+              ],
+              "name": "",
+              "type": "ultra-secret",
+              "variant": 8,
+              "dimension": 0,
+              "gridIndex": 94,
+              "safeGridIndex": 94,
+              "shape": 1,
+              "nativeType": 29,
+              "spawnSeed": 4169268183,
+              "awardSeed": 2519213480,
+              "decorationSeed": 297248273,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "7",
+              "x": 6,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  6
+                ]
+              ],
+              "name": "Start Room",
+              "type": "normal",
+              "variant": 2,
+              "dimension": 0,
+              "gridIndex": 84,
+              "safeGridIndex": 84,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 2530111787,
+              "awardSeed": 227383375,
+              "decorationSeed": 4064250007,
+              "isStart": true,
+              "doors": [
+                "5",
+                "9",
+                "8"
+              ],
+              "doorsObserved": true
+            },
+            {
+              "id": "8",
+              "x": 7,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  7,
+                  6
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 1040,
+              "dimension": 0,
+              "gridIndex": 85,
+              "safeGridIndex": 85,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 456354683,
+              "awardSeed": 3797315732,
+              "decorationSeed": 2340799998,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "9",
+              "x": 6,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  5
+                ]
+              ],
+              "name": "",
+              "type": "normal",
+              "variant": 59,
+              "dimension": 0,
+              "gridIndex": 71,
+              "safeGridIndex": 71,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 721332714,
+              "awardSeed": 12626933,
+              "decorationSeed": 1979338064,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "10",
+              "x": 4,
+              "y": 4,
+              "width": 2,
+              "height": 2,
+              "cells": [
+                [
+                  5,
+                  4
+                ],
+                [
+                  4,
+                  5
+                ],
+                [
+                  5,
+                  5
+                ]
+              ],
+              "name": "New Room (copy)",
+              "type": "normal",
+              "variant": 800,
+              "dimension": 0,
+              "gridIndex": 56,
+              "safeGridIndex": 57,
+              "shape": 9,
+              "nativeType": 1,
+              "spawnSeed": 1079934481,
+              "awardSeed": 1954772864,
+              "decorationSeed": 3781735572,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "11",
+              "x": 8,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  8,
+                  6
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 283,
+              "dimension": 0,
+              "gridIndex": 86,
+              "safeGridIndex": 86,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 2368347227,
+              "awardSeed": 2657233747,
+              "decorationSeed": 2503465970,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "12",
+              "x": 9,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  9,
+                  6
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 284,
+              "dimension": 0,
+              "gridIndex": 87,
+              "safeGridIndex": 87,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 1126604950,
+              "awardSeed": 2755224731,
+              "decorationSeed": 527204179,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            }
+          ],
+          "items": [
+            {
+              "source": "boss",
+              "roomId": "0",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "shop",
+              "roomId": "2",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "treasure",
+              "roomId": "3",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "devil",
+              "status": "unobserved",
+              "conditions": "No such offer was sampled on this floor. This does not establish absence."
+            },
+            {
+              "source": "angel",
+              "status": "unobserved",
+              "conditions": "No such offer was sampled on this floor. This does not establish absence."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "kind": "isaac-observation",
+      "portBuild": "tboistable29:cda4007dfedbc010e90d313efaea51a2b73f0cac",
+      "context": {
+        "seed": "VXP1 D831",
+        "character": "0",
+        "difficulty": "normal",
+        "route": "unspecified",
+        "unlockProfile": "fresh disposable port profile",
+        "actions": [
+          "Start Normal Isaac on a blank save",
+          "Native seed restart",
+          "Sample the starting room before moving"
+        ]
+      },
+      "nativeRun": {
+        "challenge": 0,
+        "continued": false,
+        "difficulty": 0,
+        "event": "run",
+        "playerName": "Isaac",
+        "playerType": 0,
+        "players": 1,
+        "seed": "VXP1 D831"
+      },
+      "method": "instrumented",
+      "motherDefeatedObserved": false,
+      "floors": [
+        {
+          "id": "1",
+          "name": "Basement I",
+          "status": "observed",
+          "stage": 1,
+          "stageType": 0,
+          "stageSeed": 999874100,
+          "curses": 0,
+          "ascent": false,
+          "rooms": [
+            {
+              "id": "0",
+              "x": 2,
+              "y": 7,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  2,
+                  7
+                ]
+              ],
+              "name": "Gemini",
+              "type": "boss",
+              "variant": 2053,
+              "dimension": 0,
+              "gridIndex": 93,
+              "safeGridIndex": 93,
+              "shape": 1,
+              "nativeType": 5,
+              "spawnSeed": 639818746,
+              "awardSeed": 4209090931,
+              "decorationSeed": 2973280073,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "1",
+              "x": 4,
+              "y": 9,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  4,
+                  9
+                ]
+              ],
+              "name": "",
+              "type": "super-secret",
+              "variant": 28,
+              "dimension": 0,
+              "gridIndex": 121,
+              "safeGridIndex": 121,
+              "shape": 1,
+              "nativeType": 8,
+              "spawnSeed": 2933911162,
+              "awardSeed": 830101143,
+              "decorationSeed": 1849189516,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "2",
+              "x": 4,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  4,
+                  5
+                ]
+              ],
+              "name": "Shop L1",
+              "type": "shop",
+              "variant": 0,
+              "dimension": 0,
+              "gridIndex": 69,
+              "safeGridIndex": 69,
+              "shape": 1,
+              "nativeType": 2,
+              "spawnSeed": 3378483621,
+              "awardSeed": 2131561093,
+              "decorationSeed": 700128124,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "3",
+              "x": 7,
+              "y": 4,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  7,
+                  4
+                ]
+              ],
+              "name": "",
+              "type": "treasure",
+              "variant": 26,
+              "dimension": 0,
+              "gridIndex": 59,
+              "safeGridIndex": 59,
+              "shape": 1,
+              "nativeType": 4,
+              "spawnSeed": 9339162,
+              "awardSeed": 1444319643,
+              "decorationSeed": 2344394142,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "4",
+              "x": 9,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  9,
+                  5
+                ]
+              ],
+              "name": "The Dice Room (Placeholder) (copy)",
+              "type": "dice",
+              "variant": 11,
+              "dimension": 0,
+              "gridIndex": 74,
+              "safeGridIndex": 74,
+              "shape": 1,
+              "nativeType": 21,
+              "spawnSeed": 897789697,
+              "awardSeed": 1228213379,
+              "decorationSeed": 3434788458,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "5",
+              "x": 5,
+              "y": 8,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  5,
+                  8
+                ]
+              ],
+              "name": "",
+              "type": "secret",
+              "variant": 36,
+              "dimension": 0,
+              "gridIndex": 109,
+              "safeGridIndex": 109,
+              "shape": 1,
+              "nativeType": 7,
+              "spawnSeed": 2175528875,
+              "awardSeed": 1097568603,
+              "decorationSeed": 3089501138,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "6",
+              "x": 8,
+              "y": 7,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  8,
+                  7
+                ]
+              ],
+              "name": "",
+              "type": "ultra-secret",
+              "variant": 3,
+              "dimension": 0,
+              "gridIndex": 99,
+              "safeGridIndex": 99,
+              "shape": 1,
+              "nativeType": 29,
+              "spawnSeed": 4062294391,
+              "awardSeed": 2584374158,
+              "decorationSeed": 4073389620,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "7",
+              "x": 6,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  6
+                ]
+              ],
+              "name": "Start Room",
+              "type": "normal",
+              "variant": 2,
+              "dimension": 0,
+              "gridIndex": 84,
+              "safeGridIndex": 84,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 397101394,
+              "awardSeed": 848649738,
+              "decorationSeed": 678826674,
+              "isStart": true,
+              "doors": [
+                "10",
+                "8",
+                "9"
+              ],
+              "doorsObserved": true
+            },
+            {
+              "id": "8",
+              "x": 7,
+              "y": 5,
+              "width": 2,
+              "height": 2,
+              "cells": [
+                [
+                  7,
+                  5
+                ],
+                [
+                  8,
+                  5
+                ],
+                [
+                  7,
+                  6
+                ]
+              ],
+              "name": "New Room (copy)",
+              "type": "normal",
+              "variant": 831,
+              "dimension": 0,
+              "gridIndex": 72,
+              "safeGridIndex": 72,
+              "shape": 12,
+              "nativeType": 1,
+              "spawnSeed": 1534613648,
+              "awardSeed": 2664322110,
+              "decorationSeed": 1074923297,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "9",
+              "x": 6,
+              "y": 7,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  7
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 852,
+              "dimension": 0,
+              "gridIndex": 97,
+              "safeGridIndex": 97,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 3253926975,
+              "awardSeed": 917802205,
+              "decorationSeed": 1803650606,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "10",
+              "x": 4,
+              "y": 6,
+              "width": 2,
+              "height": 2,
+              "cells": [
+                [
+                  4,
+                  6
+                ],
+                [
+                  5,
+                  6
+                ],
+                [
+                  4,
+                  7
+                ],
+                [
+                  5,
+                  7
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 405,
+              "dimension": 0,
+              "gridIndex": 82,
+              "safeGridIndex": 82,
+              "shape": 8,
+              "nativeType": 1,
+              "spawnSeed": 2401117364,
+              "awardSeed": 3228526249,
+              "decorationSeed": 1509834645,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "11",
+              "x": 4,
+              "y": 8,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  4,
+                  8
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 263,
+              "dimension": 0,
+              "gridIndex": 108,
+              "safeGridIndex": 108,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 2649823833,
+              "awardSeed": 4233964242,
+              "decorationSeed": 2420318153,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "12",
+              "x": 3,
+              "y": 8,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  3,
+                  8
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 1192,
+              "dimension": 0,
+              "gridIndex": 107,
+              "safeGridIndex": 107,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 2147645948,
+              "awardSeed": 2703335056,
+              "decorationSeed": 608714517,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "13",
+              "x": 2,
+              "y": 8,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  2,
+                  8
+                ]
+              ],
+              "name": "",
+              "type": "normal",
+              "variant": 31,
+              "dimension": 0,
+              "gridIndex": 106,
+              "safeGridIndex": 106,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 1919766692,
+              "awardSeed": 369014828,
+              "decorationSeed": 2926809780,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            }
+          ],
+          "items": [
+            {
+              "source": "boss",
+              "roomId": "0",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "shop",
+              "roomId": "2",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "treasure",
+              "roomId": "3",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "devil",
+              "status": "unobserved",
+              "conditions": "No such offer was sampled on this floor. This does not establish absence."
+            },
+            {
+              "source": "angel",
+              "status": "unobserved",
+              "conditions": "No such offer was sampled on this floor. This does not establish absence."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "kind": "isaac-observation",
+      "portBuild": "tboistable29:cda4007dfedbc010e90d313efaea51a2b73f0cac",
+      "context": {
+        "seed": "ARA4 90MW",
+        "character": "0",
+        "difficulty": "normal",
+        "route": "unspecified",
+        "unlockProfile": "fresh disposable port profile",
+        "actions": [
+          "Start Normal Isaac on a blank save",
+          "Native seed restart",
+          "Sample the starting room before moving"
+        ]
+      },
+      "nativeRun": {
+        "challenge": 0,
+        "continued": false,
+        "difficulty": 0,
+        "event": "run",
+        "playerName": "Isaac",
+        "playerType": 0,
+        "players": 1,
+        "seed": "ARA4 90MW"
+      },
+      "method": "instrumented",
+      "motherDefeatedObserved": false,
+      "floors": [
+        {
+          "id": "1",
+          "name": "Basement I",
+          "status": "observed",
+          "stage": 1,
+          "stageType": 0,
+          "stageSeed": 2879286078,
+          "curses": 0,
+          "ascent": false,
+          "rooms": [
+            {
+              "id": "0",
+              "x": 2,
+              "y": 4,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  2,
+                  4
+                ]
+              ],
+              "name": "Monstro (copy)",
+              "type": "boss",
+              "variant": 1016,
+              "dimension": 0,
+              "gridIndex": 54,
+              "safeGridIndex": 54,
+              "shape": 1,
+              "nativeType": 5,
+              "spawnSeed": 3497108514,
+              "awardSeed": 3538034054,
+              "decorationSeed": 4117424530,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "1",
+              "x": 1,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  1,
+                  5
+                ]
+              ],
+              "name": "",
+              "type": "super-secret",
+              "variant": 21,
+              "dimension": 0,
+              "gridIndex": 66,
+              "safeGridIndex": 66,
+              "shape": 1,
+              "nativeType": 8,
+              "spawnSeed": 2595373364,
+              "awardSeed": 3006256847,
+              "decorationSeed": 1507712035,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "2",
+              "x": 5,
+              "y": 4,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  5,
+                  4
+                ]
+              ],
+              "name": "Shop L1",
+              "type": "shop",
+              "variant": 0,
+              "dimension": 0,
+              "gridIndex": 57,
+              "safeGridIndex": 57,
+              "shape": 1,
+              "nativeType": 2,
+              "spawnSeed": 1675249459,
+              "awardSeed": 3979414187,
+              "decorationSeed": 2901739127,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "3",
+              "x": 6,
+              "y": 7,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  7
+                ]
+              ],
+              "name": "double t",
+              "type": "treasure",
+              "variant": 39,
+              "dimension": 0,
+              "gridIndex": 97,
+              "safeGridIndex": 97,
+              "shape": 1,
+              "nativeType": 4,
+              "spawnSeed": 2671528227,
+              "awardSeed": 3242082716,
+              "decorationSeed": 1796976924,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "4",
+              "x": 7,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  7,
+                  6
+                ]
+              ],
+              "name": "",
+              "type": "curse",
+              "variant": 3,
+              "dimension": 0,
+              "gridIndex": 85,
+              "safeGridIndex": 85,
+              "shape": 1,
+              "nativeType": 10,
+              "spawnSeed": 3951894515,
+              "awardSeed": 1718714016,
+              "decorationSeed": 1720417789,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "5",
+              "x": 7,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  7,
+                  5
+                ]
+              ],
+              "name": " (copy)",
+              "type": "secret",
+              "variant": 11,
+              "dimension": 0,
+              "gridIndex": 72,
+              "safeGridIndex": 72,
+              "shape": 1,
+              "nativeType": 7,
+              "spawnSeed": 308264858,
+              "awardSeed": 1926831691,
+              "decorationSeed": 132067562,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "6",
+              "x": 4,
+              "y": 3,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  4,
+                  3
+                ]
+              ],
+              "name": "",
+              "type": "ultra-secret",
+              "variant": 1,
+              "dimension": 0,
+              "gridIndex": 43,
+              "safeGridIndex": 43,
+              "shape": 1,
+              "nativeType": 29,
+              "spawnSeed": 222541348,
+              "awardSeed": 129847915,
+              "decorationSeed": 3016817805,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "7",
+              "x": 6,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  6
+                ]
+              ],
+              "name": "Start Room",
+              "type": "normal",
+              "variant": 2,
+              "dimension": 0,
+              "gridIndex": 84,
+              "safeGridIndex": 84,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 9216081,
+              "awardSeed": 1463820048,
+              "decorationSeed": 3063124951,
+              "isStart": true,
+              "doors": [
+                "8",
+                "4",
+                "3"
+              ],
+              "doorsObserved": true
+            },
+            {
+              "id": "8",
+              "x": 6,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  5
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 513,
+              "dimension": 0,
+              "gridIndex": 71,
+              "safeGridIndex": 71,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 2854458868,
+              "awardSeed": 3581525395,
+              "decorationSeed": 3877725827,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "9",
+              "x": 5,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  5,
+                  5
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 313,
+              "dimension": 0,
+              "gridIndex": 70,
+              "safeGridIndex": 70,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 736054525,
+              "awardSeed": 3040726397,
+              "decorationSeed": 4265960481,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "10",
+              "x": 4,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  4,
+                  5
+                ]
+              ],
+              "name": "",
+              "type": "normal",
+              "variant": 29,
+              "dimension": 0,
+              "gridIndex": 69,
+              "safeGridIndex": 69,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 3770062447,
+              "awardSeed": 2504542352,
+              "decorationSeed": 4031499451,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "11",
+              "x": 2,
+              "y": 5,
+              "width": 2,
+              "height": 2,
+              "cells": [
+                [
+                  2,
+                  5
+                ],
+                [
+                  3,
+                  5
+                ],
+                [
+                  2,
+                  6
+                ],
+                [
+                  3,
+                  6
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 423,
+              "dimension": 0,
+              "gridIndex": 67,
+              "safeGridIndex": 67,
+              "shape": 8,
+              "nativeType": 1,
+              "spawnSeed": 2390245614,
+              "awardSeed": 1591827784,
+              "decorationSeed": 2558486100,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            }
+          ],
+          "items": [
+            {
+              "source": "boss",
+              "roomId": "0",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "shop",
+              "roomId": "2",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "treasure",
+              "roomId": "3",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "devil",
+              "status": "unobserved",
+              "conditions": "No such offer was sampled on this floor. This does not establish absence."
+            },
+            {
+              "source": "angel",
+              "status": "unobserved",
+              "conditions": "No such offer was sampled on this floor. This does not establish absence."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "kind": "isaac-observation",
+      "portBuild": "tboistable29:cda4007dfedbc010e90d313efaea51a2b73f0cac",
+      "context": {
+        "seed": "ZA27 VMBX",
+        "character": "0",
+        "difficulty": "normal",
+        "route": "unspecified",
+        "unlockProfile": "fresh disposable port profile",
+        "actions": [
+          "Start Normal Isaac on a blank save",
+          "Native seed restart",
+          "Sample the starting room before moving"
+        ]
+      },
+      "nativeRun": {
+        "challenge": 0,
+        "continued": false,
+        "difficulty": 0,
+        "event": "run",
+        "playerName": "Isaac",
+        "playerType": 0,
+        "players": 1,
+        "seed": "ZA27 VMBX"
+      },
+      "method": "instrumented",
+      "motherDefeatedObserved": false,
+      "floors": [
+        {
+          "id": "1",
+          "name": "Basement I",
+          "status": "observed",
+          "stage": 1,
+          "stageType": 0,
+          "stageSeed": 4017215739,
+          "curses": 0,
+          "ascent": false,
+          "rooms": [
+            {
+              "id": "0",
+              "x": 10,
+              "y": 9,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  10,
+                  9
+                ]
+              ],
+              "name": "Larry Jr. (copy)",
+              "type": "boss",
+              "variant": 1025,
+              "dimension": 0,
+              "gridIndex": 127,
+              "safeGridIndex": 127,
+              "shape": 1,
+              "nativeType": 5,
+              "spawnSeed": 915081072,
+              "awardSeed": 2946332132,
+              "decorationSeed": 3322054073,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "1",
+              "x": 9,
+              "y": 10,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  9,
+                  10
+                ]
+              ],
+              "name": "",
+              "type": "super-secret",
+              "variant": 11,
+              "dimension": 0,
+              "gridIndex": 139,
+              "safeGridIndex": 139,
+              "shape": 1,
+              "nativeType": 8,
+              "spawnSeed": 3827502739,
+              "awardSeed": 1223241756,
+              "decorationSeed": 1359120383,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "2",
+              "x": 10,
+              "y": 7,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  10,
+                  7
+                ]
+              ],
+              "name": "Shop L1",
+              "type": "shop",
+              "variant": 0,
+              "dimension": 0,
+              "gridIndex": 101,
+              "safeGridIndex": 101,
+              "shape": 1,
+              "nativeType": 2,
+              "spawnSeed": 2692398784,
+              "awardSeed": 3123814180,
+              "decorationSeed": 828539204,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "3",
+              "x": 6,
+              "y": 7,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  7
+                ]
+              ],
+              "name": "",
+              "type": "treasure",
+              "variant": 12,
+              "dimension": 0,
+              "gridIndex": 97,
+              "safeGridIndex": 97,
+              "shape": 1,
+              "nativeType": 4,
+              "spawnSeed": 2682817266,
+              "awardSeed": 2971544585,
+              "decorationSeed": 1105541197,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "4",
+              "x": 6,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  5
+                ]
+              ],
+              "name": "",
+              "type": "curse",
+              "variant": 3,
+              "dimension": 0,
+              "gridIndex": 71,
+              "safeGridIndex": 71,
+              "shape": 1,
+              "nativeType": 10,
+              "spawnSeed": 1375960538,
+              "awardSeed": 122772950,
+              "decorationSeed": 712723672,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "5",
+              "x": 7,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  7,
+                  5
+                ]
+              ],
+              "name": "",
+              "type": "secret",
+              "variant": 6,
+              "dimension": 0,
+              "gridIndex": 72,
+              "safeGridIndex": 72,
+              "shape": 1,
+              "nativeType": 7,
+              "spawnSeed": 318928875,
+              "awardSeed": 4140611936,
+              "decorationSeed": 177391938,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "6",
+              "x": 7,
+              "y": 8,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  7,
+                  8
+                ]
+              ],
+              "name": "",
+              "type": "ultra-secret",
+              "variant": 0,
+              "dimension": 0,
+              "gridIndex": 111,
+              "safeGridIndex": 111,
+              "shape": 1,
+              "nativeType": 29,
+              "spawnSeed": 3173244106,
+              "awardSeed": 2813143187,
+              "decorationSeed": 2238231350,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "7",
+              "x": 6,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  6
+                ]
+              ],
+              "name": "Start Room",
+              "type": "normal",
+              "variant": 2,
+              "dimension": 0,
+              "gridIndex": 84,
+              "safeGridIndex": 84,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 1922924239,
+              "awardSeed": 1930627635,
+              "decorationSeed": 707788724,
+              "isStart": true,
+              "doors": [
+                "4",
+                "8",
+                "3"
+              ],
+              "doorsObserved": true
+            },
+            {
+              "id": "8",
+              "x": 7,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  7,
+                  6
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 177,
+              "dimension": 0,
+              "gridIndex": 85,
+              "safeGridIndex": 85,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 2983928905,
+              "awardSeed": 1266609531,
+              "decorationSeed": 2811862985,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "9",
+              "x": 8,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  8,
+                  6
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 263,
+              "dimension": 0,
+              "gridIndex": 86,
+              "safeGridIndex": 86,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 3894167473,
+              "awardSeed": 3755974881,
+              "decorationSeed": 1044157279,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "10",
+              "x": 8,
+              "y": 7,
+              "width": 2,
+              "height": 2,
+              "cells": [
+                [
+                  8,
+                  7
+                ],
+                [
+                  9,
+                  7
+                ],
+                [
+                  9,
+                  8
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 802,
+              "dimension": 0,
+              "gridIndex": 99,
+              "safeGridIndex": 99,
+              "shape": 11,
+              "nativeType": 1,
+              "spawnSeed": 1375081195,
+              "awardSeed": 2147524238,
+              "decorationSeed": 3604035908,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "11",
+              "x": 9,
+              "y": 9,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  9,
+                  9
+                ]
+              ],
+              "name": "New Room (copy)",
+              "type": "normal",
+              "variant": 915,
+              "dimension": 0,
+              "gridIndex": 126,
+              "safeGridIndex": 126,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 3160024108,
+              "awardSeed": 889238456,
+              "decorationSeed": 2865390028,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            }
+          ],
+          "items": [
+            {
+              "source": "boss",
+              "roomId": "0",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "shop",
+              "roomId": "2",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "treasure",
+              "roomId": "3",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "devil",
+              "status": "unobserved",
+              "conditions": "No such offer was sampled on this floor. This does not establish absence."
+            },
+            {
+              "source": "angel",
+              "status": "unobserved",
+              "conditions": "No such offer was sampled on this floor. This does not establish absence."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "kind": "isaac-observation",
+      "portBuild": "tboistable29:cda4007dfedbc010e90d313efaea51a2b73f0cac",
+      "context": {
+        "seed": "Y0Q3 M6Z1",
+        "character": "0",
+        "difficulty": "normal",
+        "route": "unspecified",
+        "unlockProfile": "fresh disposable port profile",
+        "actions": [
+          "Start Normal Isaac on a blank save",
+          "Native seed restart",
+          "Sample the starting room before moving"
+        ]
+      },
+      "nativeRun": {
+        "challenge": 0,
+        "continued": false,
+        "difficulty": 0,
+        "event": "run",
+        "playerName": "Isaac",
+        "playerType": 0,
+        "players": 1,
+        "seed": "Y0Q3 M6Z1"
+      },
+      "method": "instrumented",
+      "motherDefeatedObserved": false,
+      "floors": [
+        {
+          "id": "1",
+          "name": "Basement I",
+          "status": "observed",
+          "stage": 1,
+          "stageType": 0,
+          "stageSeed": 3459981773,
+          "curses": 0,
+          "ascent": false,
+          "rooms": [
+            {
+              "id": "0",
+              "x": 7,
+              "y": 3,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  7,
+                  3
+                ]
+              ],
+              "name": "Gemini",
+              "type": "boss",
+              "variant": 2051,
+              "dimension": 0,
+              "gridIndex": 46,
+              "safeGridIndex": 46,
+              "shape": 1,
+              "nativeType": 5,
+              "spawnSeed": 1620968640,
+              "awardSeed": 610877518,
+              "decorationSeed": 1481537825,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "1",
+              "x": 6,
+              "y": 2,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  2
+                ]
+              ],
+              "name": "",
+              "type": "super-secret",
+              "variant": 20,
+              "dimension": 0,
+              "gridIndex": 32,
+              "safeGridIndex": 32,
+              "shape": 1,
+              "nativeType": 8,
+              "spawnSeed": 320444214,
+              "awardSeed": 4166687804,
+              "decorationSeed": 3703679435,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "2",
+              "x": 5,
+              "y": 4,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  5,
+                  4
+                ]
+              ],
+              "name": "Shop L1",
+              "type": "shop",
+              "variant": 0,
+              "dimension": 0,
+              "gridIndex": 57,
+              "safeGridIndex": 57,
+              "shape": 1,
+              "nativeType": 2,
+              "spawnSeed": 2225977056,
+              "awardSeed": 1725432547,
+              "decorationSeed": 688673792,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "3",
+              "x": 7,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  7,
+                  6
+                ]
+              ],
+              "name": "",
+              "type": "treasure",
+              "variant": 15,
+              "dimension": 0,
+              "gridIndex": 85,
+              "safeGridIndex": 85,
+              "shape": 1,
+              "nativeType": 4,
+              "spawnSeed": 2277881805,
+              "awardSeed": 3154635228,
+              "decorationSeed": 959122540,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "4",
+              "x": 5,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  5,
+                  6
+                ]
+              ],
+              "name": "",
+              "type": "curse",
+              "variant": 1,
+              "dimension": 0,
+              "gridIndex": 83,
+              "safeGridIndex": 83,
+              "shape": 1,
+              "nativeType": 10,
+              "spawnSeed": 3878423582,
+              "awardSeed": 2906010584,
+              "decorationSeed": 568635302,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "5",
+              "x": 5,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  5,
+                  5
+                ]
+              ],
+              "name": "",
+              "type": "secret",
+              "variant": 5,
+              "dimension": 0,
+              "gridIndex": 70,
+              "safeGridIndex": 70,
+              "shape": 1,
+              "nativeType": 7,
+              "spawnSeed": 2769475382,
+              "awardSeed": 2805247220,
+              "decorationSeed": 558513678,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "6",
+              "x": 4,
+              "y": 3,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  4,
+                  3
+                ]
+              ],
+              "name": "",
+              "type": "ultra-secret",
+              "variant": 8,
+              "dimension": 0,
+              "gridIndex": 43,
+              "safeGridIndex": 43,
+              "shape": 1,
+              "nativeType": 29,
+              "spawnSeed": 2037800792,
+              "awardSeed": 4072073289,
+              "decorationSeed": 1833820027,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "7",
+              "x": 6,
+              "y": 6,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  6
+                ]
+              ],
+              "name": "Start Room",
+              "type": "normal",
+              "variant": 2,
+              "dimension": 0,
+              "gridIndex": 84,
+              "safeGridIndex": 84,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 822552070,
+              "awardSeed": 2659071121,
+              "decorationSeed": 1489829655,
+              "isStart": true,
+              "doors": [
+                "4",
+                "8",
+                "3"
+              ],
+              "doorsObserved": true
+            },
+            {
+              "id": "8",
+              "x": 6,
+              "y": 5,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  5
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 1030,
+              "dimension": 0,
+              "gridIndex": 71,
+              "safeGridIndex": 71,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 2490934751,
+              "awardSeed": 35768516,
+              "decorationSeed": 2195337217,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "9",
+              "x": 6,
+              "y": 4,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  4
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 1126,
+              "dimension": 0,
+              "gridIndex": 58,
+              "safeGridIndex": 58,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 3651352581,
+              "awardSeed": 171306110,
+              "decorationSeed": 3122519432,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            },
+            {
+              "id": "10",
+              "x": 6,
+              "y": 3,
+              "width": 1,
+              "height": 1,
+              "cells": [
+                [
+                  6,
+                  3
+                ]
+              ],
+              "name": "New Room",
+              "type": "normal",
+              "variant": 236,
+              "dimension": 0,
+              "gridIndex": 45,
+              "safeGridIndex": 45,
+              "shape": 1,
+              "nativeType": 1,
+              "spawnSeed": 1855307039,
+              "awardSeed": 3979301543,
+              "decorationSeed": 3034101131,
+              "isStart": false,
+              "doors": [],
+              "doorsObserved": false
+            }
+          ],
+          "items": [
+            {
+              "source": "boss",
+              "roomId": "0",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "shop",
+              "roomId": "2",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "treasure",
+              "roomId": "3",
+              "status": "unobserved",
+              "conditions": "Room contents were not sampled."
+            },
+            {
+              "source": "devil",
+              "status": "unobserved",
+              "conditions": "No such offer was sampled on this floor. This does not establish absence."
+            },
+            {
+              "source": "angel",
+              "status": "unobserved",
+              "conditions": "No such offer was sampled on this floor. This does not establish absence."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

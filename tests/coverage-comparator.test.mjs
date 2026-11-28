@@ -21,3 +21,11 @@ test('held-out comparator rejects subsets and unlabeled duplicates', async t => 
   await writeFile(out, JSON.stringify({ kind: 'isaac-observation-batch', recordings: Array(5).fill(one) }));
   await assert.rejects(run(process.execPath, [script, fixture, out]), error => error.code === 1 && JSON.parse(error.stdout).every(row => row.passed === false));
 });
+
+test('five independently captured native first floors match all 62 descriptors', async () => {
+  const reruns = fileURLToPath(new URL('./fixtures/held-out-native-reruns.json', import.meta.url));
+  const { stdout } = await run(process.execPath, [script, fixture, reruns]);
+  const result = JSON.parse(stdout);
+  assert.deepEqual(result.map(row => row.descriptors), [13, 14, 12, 12, 11]);
+  assert.ok(result.every(row => row.passed && row.differences.length === 0));
+});

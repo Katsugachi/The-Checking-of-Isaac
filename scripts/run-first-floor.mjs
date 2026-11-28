@@ -34,6 +34,7 @@ function gameState() {
     ready: document.getElementById("overlay")?.hidden === true,
     live: !!(room && firstPlayer && !guest.u8(firstPlayer + 0x173) && guest.u32(room + 0xc) > 0 && guest.u32(room + 0xc) < 64),
     consoleState: game && guest.u32(game + 0x68d78),
+    transition: game && guest.u32(game + 0x1b83c),
     error: document.getElementById("error-text")?.textContent || null,
     done: window.isaacDone || null, recent,
   };
@@ -88,6 +89,7 @@ async function openConsole(page) {
       return;
     }
     if (before.state === 0) {
+      await until(page, gameState, s => s.live && s.frame > 24 && s.transition === 0, 35_000, "native input-ready gameplay");
       if (attempt % 2 === 0) await hold(page, "Backquote", 180);
       else {
         await page.evaluate(() => window.isaacInjectKey("grave", true));
@@ -111,20 +113,68 @@ async function openConsole(page) {
 async function applySeed(page, seed) {
   await openConsole(page);
   const command = `seed ${seed}`;
-  for (const c of command) {
-    const key = c === " " ? "Space" : /^\d$/.test(c) ? "Digit" + c
-      : (c.toUpperCase() === c ? "Shift+" : "") + "Key" + c.toUpperCase();
-    await page.keyboard.press(key, { delay: 90 });
-    await page.waitForTimeout(70);
+  let typed;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const before = await page.evaluate(consoleState);
+    if (before.state !== 2 || before.line !== "") throw new Error("The native console is not empty.");
+    if (attempt === 0) {
+      for (const c of command) {
+        const key = c === " " ? "Space" : /^\d$/.test(c) ? "Digit" + c
+          : (c.toUpperCase() === c ? "Shift+" : "") + "Key" + c.toUpperCase();
+        await page.keyboard.press(key, { delay: 100 });
+        await page.waitForTimeout(90);
+      }
+    } else {
+      // Use the port's documented key injector; this still passes through
+      // the guest's console and is verified before pressing Enter.
+      await page.evaluate(input => {
+        for (const c of input) {
+          const shift = c !== c.toLowerCase();
+          if (shift) window.isaacInjectKey("shift", true);
+          const key = c === " " ? "space" : c.toLowerCase();
+          window.isaacInjectKey(key, true);
+          window.isaacInjectKey(key, false);
+          if (shift) window.isaacInjectKey("shift", false);
+        }
+      }, command);
+      await page.waitForTimeout(850);
+    }
+    typed = await page.evaluate(consoleState);
+    if (typed.state === 2 && typed.line === command) break;
+    if (typed.state !== 2 || typed.line == null || typed.line.length > command.length + 5) {
+      throw new Error("Unexpected native console state while entering the seed.");
+    }
+    // Only clear the bounded partial command we just entered. Never submit it.
+    for (let i = 0; i < typed.line.length; i++) await page.keyboard.press("Backspace", { delay: 100 });
+    await until(page, consoleState, c => c.state === 2 && c.line === "", 5500, "native console cleared for one retry");
   }
-  const typed = await page.evaluate(consoleState);
-  if (typed.state !== 2 || typed.line !== command) throw new Error("Native console did not receive the exact seed command.");
+  if (typed.state !== 2 || typed.line !== command) throw new Error("The native console did not receive the exact seed command after key retries.");
   const start = await page.evaluate(() => window.isaacLog.length);
-  await hold(page, "Enter", 170);
-  // Wait for fresh engine acknowledgement; a previously selected seed is not a match.
-  await page.waitForFunction(({ start, seed }) => window.isaacLog.slice(start)
-    .some(line => line.includes("RNG Start Seed: " + seed + " ") && line.includes("[New,")),
-  { start, seed }, { timeout: 30_000, polling: 100 });
+  // Only retry an Enter which the console positively says was not consumed.
+  // Never re-submit against an empty or different line.
+  let freshSeed = null;
+  for (let attempt = 0; attempt < 3 && !freshSeed; attempt++) {
+    const current = await page.evaluate(consoleState);
+    if (current.state === 2 && current.line === command) {
+      if (attempt === 0) await hold(page, "Enter", 180);
+      else {
+        await page.evaluate(() => window.isaacInjectKey("enter", true));
+        try { await page.waitForTimeout(200); }
+        finally { await page.evaluate(() => window.isaacInjectKey("enter", false)); }
+      }
+    } else if (current.line !== "" && current.line !== null) {
+      throw new Error("Unexpected native console text during seed submission.");
+    }
+    const end = Date.now() + (attempt === 2 ? 30_000 : 3500);
+    while (!freshSeed && Date.now() < end) {
+      freshSeed = await page.evaluate(n => window.isaacLog.slice(n).find(line => line.includes("RNG Start Seed:")) ?? null, start);
+      if (!freshSeed) await page.waitForTimeout(150);
+    }
+  }
+  if (!freshSeed || !freshSeed.includes("RNG Start Seed: " + seed + " ") || !freshSeed.includes("[New,")) {
+    const details = await page.evaluate(n => window.isaacLog.slice(n).filter(Boolean).slice(-8), start);
+    throw new Error(`The native seed restart did not confirm ${seed}: ${freshSeed ?? JSON.stringify(details)}`);
+  }
   const state = await until(page, consoleState, s => [0, 2].includes(s.state), 12_000, "console state after native restart");
   if (state.state === 2) {
     if (state.line !== "") throw new Error("Unexpected native console text after restart.");

@@ -1,0 +1,37 @@
+[
+  {
+    "seed": "EK1K GQEK",
+    "passed": true,
+    "descriptors": 13,
+    "differences": [],
+    "scope": "Independent native first-floor descriptors only; no item, future floor, or natural-route claims."
+  },
+  {
+    "seed": "VXP1 D831",
+    "passed": true,
+    "descriptors": 14,
+    "differences": [],
+    "scope": "Independent native first-floor descriptors only; no item, future floor, or natural-route claims."
+  },
+  {
+    "seed": "ARA4 90MW",
+    "passed": true,
+    "descriptors": 12,
+    "differences": [],
+    "scope": "Independent native first-floor descriptors only; no item, future floor, or natural-route claims."
+  },
+  {
+    "seed": "ZA27 VMBX",
+    "passed": true,
+    "descriptors": 12,
+    "differences": [],
+    "scope": "Independent native first-floor descriptors only; no item, future floor, or natural-route claims."
+  },
+  {
+    "seed": "Y0Q3 M6Z1",
+    "passed": true,
+    "descriptors": 11,
+    "differences": [],
+    "scope": "Independent native first-floor descriptors only; no item, future floor, or natural-route claims."
+  }
+]

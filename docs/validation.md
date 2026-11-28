@@ -36,6 +36,16 @@ or general exactness without independent predictor reruns.
 
 Total: five distinct seeds, 62 generated room descriptors. The first seed came from New Run; the remaining four from the native restart command, each verified against a fresh distinct start seed in the native log.
 
+## Comparison result: 5 of 5 first floors matched
+
+The on-demand runner independently applied all five codes across two
+isolated instrumented Chromium sessions (one seed plus four). All 62
+native descriptors matched, with zero differences across the checked
+stage and room fields. See [independent reruns](../tests/fixtures/held-out-native-reruns.json)
+and [comparison receipt](../tests/fixtures/held-out-comparison.json).
+This does not establish correctness for undiscovered items, other floors,
+hypothetical deals, or a natural route.
+
 ## Reproduce
 
 Run the optional native runner with the five seeds in a browser session
