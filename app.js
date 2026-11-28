@@ -576,7 +576,7 @@
     const box = block('Boss');
     const bossId = f.boss && f.boss.id < 0 && f.rooms.find(r => r.type === 5) ? f.rooms.find(r => r.type === 5).subtype : f.boss.id;
     const ul = h('ul', 'compact-list');
-    ul.appendChild(h('li', '', bossName(bossId)));
+    ul.appendChild(h('li', '', `${f.boss && f.boss.doubleTrouble ? 'Double Trouble · ' : ''}${bossName(bossId)}`));
     for (const b of f.extraBosses || []) ul.appendChild(h('li', '', bossName(b.id)));
     box.appendChild(ul);
     const rewards = f.rewards && f.rewards.length ? f.rewards : (f.reward ? [f.reward] : []);
