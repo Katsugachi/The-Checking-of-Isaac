@@ -31,7 +31,7 @@ python3 -m http.server 8737
 
 Open `http://127.0.0.1:8737/`.
 
-The app is static and GitHub Pages-ready: `index.html`, `styles.css`, `app.js`, `engine/`, and `data/` only. There is no build step.
+The app is static and GitHub Pages-ready: `index.html`, `styles.css`, `app.js`, `engine/`, `data/`, and `assets/` only. There is no build step.
 
 ## Test
 
@@ -44,6 +44,7 @@ node --test tests/*.test.js
 - `app.js` — constraint UI, route model, map rendering, save parsing, exactness presentation
 - `engine/tsa-*.js` — local deterministic generation, item-pool, deal, reward and RNG modules
 - `data/tsa-*.json` — compact room/item/boss data derived from Repentance+ v1.9.7.17 resources
+- `assets/` — extracted game item and minimap sprites used by the local UI
 - `tests/` — deterministic smoke and regression tests
 
 Everything runs client-side. There are no network calls beyond the static files in this repository.

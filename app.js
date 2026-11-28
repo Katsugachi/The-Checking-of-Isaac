@@ -100,6 +100,7 @@
       pickups: 'data/tsa-pickups-data.json',
       eden: 'data/tsa-eden-data.json',
       bosses: 'data/tsa-bosses.json',
+      minimapIcons: 'assets/ui/minimap-icons.json',
     };
     const entries = await Promise.all(Object.entries(files).map(async ([key, path]) => {
       const res = await fetch(path);
@@ -167,10 +168,10 @@
         const option = $('unlocks').querySelector('option[value="save"]');
         option.disabled = false;
         $('unlocks').value = 'save';
-        $('save-status').textContent = `${file.name}: achievements and counters loaded locally.`;
+        $('save-file').textContent = file.name;
         update();
       } catch (err) {
-        $('save-status').textContent = 'This is not a readable Repentance+ persistent save file.';
+        showNotice('This is not a readable Repentance+ persistent save file.');
       }
     });
     document.body.appendChild(input);
@@ -304,7 +305,6 @@
 
   function update() {
     const c = readConstraints();
-    renderLedger(c);
     if (!c.seed) {
       clearResults('Invalid seed');
       showNotice('Enter a valid eight-character Isaac seed. The checksum character is validated by the game encoding.');
@@ -380,22 +380,36 @@
     const seedText = TSA.rng.seedToString(c.seed);
     $('run-title').textContent = seedText;
     const xlCount = result.floors.filter(f => f.xl).length;
-    $('run-subtitle').textContent = `${characterName(c.character)} · ${c.hard ? 'Hard' : 'Normal'} · ${result.floors.length} generated floors${xlCount ? ` · ${xlCount} XL` : ''}`;
+    $('run-subtitle').textContent = `${characterName(c.character)} · ${c.hard ? 'Hard' : 'Normal'}${xlCount ? ` · ${xlCount} XL` : ''}`;
     renderFloorNav(result);
     renderEden(c, result);
     const list = clear($('floors'));
     for (const floor of result.floors) list.appendChild(renderFloor(floor));
   }
 
+  function characterName(id) {
+    return (CHARACTERS.find(c => c.id === id) || CHARACTERS[0]).name;
+  }
+
   function renderFloorNav(result) {
     const nav = clear($('floor-nav'));
     for (const f of result.floors) {
-      const a = h('a', '', `${f.n} · ${shortFloorName(f.name)}`);
-      a.href = `#floor-${f.n}`;
-      nav.appendChild(a);
+      const b = h('button', '', shortFloorName(f.name));
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.floor-card.current').forEach(x => x.classList.remove('current'));
+        nav.querySelectorAll('button').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        const card = document.getElementById(`floor-${f.n}`);
+        if (card) {
+          card.classList.add('current');
+          card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+      nav.appendChild(b);
     }
   }
-  function shortFloorName(name) { return name.replace('Burning ', 'B. ').replace('Flooded ', 'F. ').replace('Scarred ', 'S. '); }
+  function shortFloorName(name) { return name.replace('Burning ', 'B.').replace('Flooded ', 'F.').replace('Scarred ', 'S.').replace(' II', '2').replace(' I', '1'); }
 
   function renderEden(c, result) {
     const panel = $('eden-panel');
@@ -406,87 +420,76 @@
       return;
     }
     panel.hidden = false;
-    panel.appendChild(h('h3', '', `${characterName(c.character)} opening constraint`));
-    const kit = h('div', 'eden-kit');
-    const parts = [
-      ['active', itemName(result.eden.active)],
-      ['passive', itemName(result.eden.passive)],
-      ['hearts', `${result.eden.hearts.red} red / ${result.eden.hearts.soul} soul`],
-      ['pickups', `${result.eden.coins}¢ · ${result.eden.keys} keys · ${result.eden.bombs} bombs`],
-    ];
-    for (const [label, value] of parts) {
-      const row = h('span', 'badge exact', `${label}: ${value}`);
-      kit.appendChild(row);
-    }
-    panel.appendChild(kit);
+    panel.appendChild(itemVisual({ item: result.eden.active }, 'active'));
+    panel.appendChild(itemVisual({ item: result.eden.passive }, 'passive'));
+    panel.appendChild(h('span', 'muted', `${result.eden.hearts.red} red / ${result.eden.hearts.soul} soul · ${result.eden.coins}¢ · ${result.eden.keys} keys · ${result.eden.bombs} bombs`));
   }
 
   function renderFloor(f) {
-    const card = h('article', `floor-card ${f.xl ? 'xl' : ''}`);
+    const card = h('article', 'floor-card');
     card.id = `floor-${f.n}`;
-    const head = h('header', 'floor-head');
-    const titleWrap = h('div', 'floor-title');
-    titleWrap.append(h('span', 'floor-number', `FLOOR ${f.n}`), h('h3', '', f.name));
-    if (f.xl) titleWrap.appendChild(h('span', 'badge exact', 'XL constraint'));
-    head.appendChild(titleWrap);
-    const meta = h('div', 'floor-meta');
-    meta.appendChild(h('span', 'badge neutral', `${f.rooms.length} rooms`));
-    meta.appendChild(h('span', 'badge neutral', `${f.attempts} attempt${f.attempts === 1 ? '' : 's'}`));
-    meta.appendChild(h('span', 'badge neutral', hex(f.stageSeed)));
-    for (const curse of curseNames(f.curse)) meta.appendChild(h('span', 'badge dependent', `curse: ${curse}`));
-    head.appendChild(meta);
-    card.appendChild(head);
+    const heading = h('header', 'floor-heading');
+    heading.appendChild(h('h2', '', f.name));
+    const bits = [`${f.rooms.length} rooms`];
+    if (f.xl) bits.push('XL');
+    for (const curse of curseNames(f.curse)) bits.push(curse);
+    heading.appendChild(h('span', '', bits.join(' · ')));
+    card.appendChild(heading);
 
-    const body = h('div', 'floor-body');
-    const mapZone = h('div', 'map-zone');
-    mapZone.appendChild(renderMap(f));
-    mapZone.appendChild(renderLegend(f));
-    const note = h('div', 'map-note', 'Start is outlined. Secret rooms are dashed. Large rooms occupy every shown cell.');
-    mapZone.appendChild(note);
-    body.appendChild(mapZone);
+    const mapWrap = h('div', 'map-wrap');
+    mapWrap.appendChild(renderMap(f));
+    card.appendChild(mapWrap);
 
-    const details = h('div', 'detail-zone');
-    details.appendChild(renderConstraintCallout(f));
-    details.appendChild(renderScan(f));
-    const grid = h('div', 'detail-grid');
-    grid.appendChild(renderBossCard(f));
-    grid.appendChild(renderTreasureCard(f));
-    grid.appendChild(renderDealCard(f, 'devil'));
-    grid.appendChild(renderDealCard(f, 'angel'));
-    grid.appendChild(renderOtherItemsCard(f));
-    grid.appendChild(renderShopCard(f));
-    details.appendChild(grid);
-    body.appendChild(details);
-    card.appendChild(body);
+    const details = h('div', 'floor-details');
+    details.appendChild(renderBossBlock(f));
+    details.appendChild(renderTreasureBlock(f));
+    details.appendChild(renderDealBlock(f, 'devil'));
+    details.appendChild(renderDealBlock(f, 'angel'));
+    details.appendChild(renderShopBlock(f));
+    details.appendChild(renderOtherBlock(f));
+    card.appendChild(details);
     return card;
   }
 
+  const ICON_BY_ROOM = {
+    2: 'IconShop', 4: 'IconTreasureRoom', 5: 'IconBoss', 6: 'IconMiniboss',
+    7: 'IconSecretRoom', 8: 'IconSuperSecretRoom', 9: 'IconArcade', 10: 'IconCurseRoom',
+    11: 'IconAmbushRoom', 12: 'IconLibrary', 13: 'IconSacrificeRoom', 18: 'IconIsaacsRoom',
+    19: 'IconBarrenRoom', 20: 'IconChestRoom', 21: 'IconDiceRoom', 24: 'IconPlanetarium',
+    29: 'IconUltraSecretRoom',
+  };
+
   function renderMap(f) {
-    const frame = h('div', 'map-frame');
-    frame.setAttribute('role', 'img');
-    frame.setAttribute('aria-label', `${f.name} room map`);
+    const grid = h('div', 'map-grid');
+    grid.setAttribute('role', 'img');
+    grid.setAttribute('aria-label', `${f.name} room map`);
     const cells = new Map();
     const startRoom = f.rooms.find(r => occupies(r, 6, 6)) || f.rooms.find(r => r.distance === 0);
     for (const room of f.rooms) {
-      for (const [x, y] of TSA.geo.cells(room.x, room.y, room.shape)) {
-        cells.set(y * 13 + x, room);
-      }
+      for (const [x, y] of TSA.geo.cells(room.x, room.y, room.shape)) cells.set(y * 13 + x, room);
     }
     for (let i = 0; i < 169; i++) {
       const room = cells.get(i);
       if (!room) {
-        frame.appendChild(h('div', 'map-cell empty'));
+        grid.appendChild(h('div', 'map-cell empty'));
         continue;
       }
+      const x = i % 13;
+      const y = Math.floor(i / 13);
       const rt = roomType(room.type);
       const isStart = startRoom && room.id === startRoom.id;
-      const cell = h('button', `map-cell rt-${rt.key} ${isStart ? 'start' : ''} ${room.skipped ? 'skipped' : ''}`, isStart ? 'S' : rt.short);
-      cell.type = 'button';
-      cell.title = `${rt.name} · room ${room.id} · variant ${room.variant}`;
-      cell.setAttribute('aria-label', `${rt.name} at grid ${i}${isStart ? ', starting room' : ''}`);
-      if (rt.hidden) cell.classList.add('hidden-room');
-      cell.addEventListener('click', () => {
-        if (room.type === 4) {
+      const cell = h('div', `map-cell ${isStart ? 'start' : ''} ${rt.hidden ? 'secret' : ''}`);
+      cell.title = `${rt.name}${isStart ? ' · start' : ''}`;
+      cell.appendChild(h('div', 'map-tile'));
+      if (room.x === x && room.y === y && ICON_BY_ROOM[room.type] && data.minimapIcons[ICON_BY_ROOM[room.type]]) {
+        const crop = data.minimapIcons[ICON_BY_ROOM[room.type]];
+        cell.classList.add('anchor');
+        cell.style.setProperty('--icon-url', 'url("assets/ui/minimap_icons.png")');
+        cell.style.setProperty('--icon-pos', `-${crop[0] * 2}px -${crop[1] * 2}px`);
+      }
+      if (room.type === 4) {
+        cell.classList.add('clickable');
+        cell.addEventListener('click', () => {
           const key = TSA.run.treasureKey(f.n, f.lane, room.index);
           const baseline = $('enterTreasureRooms').checked;
           const currentlyEntered = state.enteredTreasure.has(key) || (!state.skippedTreasure.has(key) && baseline);
@@ -495,95 +498,39 @@
           state.enteredTreasure.delete(key);
           if (nextEntered !== baseline) (nextEntered ? state.enteredTreasure : state.skippedTreasure).add(key);
           update();
-          return;
-        }
-        frame.querySelectorAll('.selected').forEach(x => x.classList.remove('selected'));
-        for (const r of f.rooms) if (r.id === room.id) {
-          for (const [x, y] of TSA.geo.cells(r.x, r.y, r.shape)) {
-            const idx = y * 13 + x;
-            if (frame.children[idx]) frame.children[idx].classList.add('selected');
-          }
-        }
-        state.selectedRoom = { floor: f.n, room: room.id };
-      });
-      frame.appendChild(cell);
+        });
+      }
+      grid.appendChild(cell);
     }
-    return frame;
+    return grid;
   }
 
   function occupies(room, x, y) {
     return TSA.geo.cells(room.x, room.y, room.shape).some(([cx, cy]) => cx === x && cy === y);
   }
 
-  function renderLegend(f) {
-    const legend = h('div', 'map-legend');
-    const present = new Set(f.rooms.map(r => r.type));
-    for (const type of SPECIAL_ROOMS.filter(t => present.has(t))) {
-      const rt = roomType(type);
-      const item = h('span', 'legend-item');
-      const sw = h('span', `legend-swatch rt-${rt.key}`);
-      item.append(sw, h('span', '', rt.name));
-      legend.appendChild(item);
-    }
-    return legend;
+  function block(title, note) {
+    const section = h('section', 'result-block');
+    section.appendChild(h('h3', '', title));
+    if (note) section.appendChild(h('div', 'muted', note));
+    return section;
   }
 
-  function renderConstraintCallout(f) {
-    const callout = h('div', 'constraint-callout');
-    const bits = [];
-    if (f.n === 1) bits.push('Floor 1 is fixed by the start constraints before play can diverge.');
-    else bits.push('This floor is exact only while the route and floor-start assumptions remain true.');
-    if (f.xl) bits.push('Curse of the Labyrinth merges this floor with the next route slot.');
-    if (f.deals && !f.deals.possible) bits.push('No deal door can open behind this boss; both contents are still shown as reference branches.');
-    else bits.push('Devil and angel contents are alternatives, not simultaneous loot.');
-    callout.textContent = bits.join(' ');
-    return callout;
-  }
-
-  function renderScan(f) {
-    const box = h('div', 'room-scan');
-    for (const type of SPECIAL_ROOMS) {
-      const count = f.rooms.filter(r => r.type === type).length;
-      if (!count) continue;
-      box.appendChild(h('span', `room-chip ${type !== 1 ? 'special' : ''}`, `${roomType(type).name}${count > 1 ? ` ×${count}` : ''}`));
+  function itemVisual(p, meta) {
+    const row = h('div', 'item-row');
+    if (p.item) {
+      const img = h('img', 'item-icon');
+      img.src = `assets/items/${p.item}.png`;
+      img.alt = itemName(p.item);
+      img.loading = 'lazy';
+      img.onerror = () => img.classList.add('missing');
+      row.appendChild(img);
     }
-    return box;
-  }
-
-  function detailCard(title, badgeText, wide) {
-    const card = h('section', `detail-card ${wide ? 'wide' : ''}`);
-    const head = h('h4');
-    head.append(h('span', '', title));
-    if (badgeText) head.appendChild(h('span', 'badge neutral', badgeText));
-    card.appendChild(head);
-    return card;
-  }
-
-  function renderBossCard(f) {
-    const card = detailCard('Boss constraint', 'seeded');
-    const list = h('div', 'item-list');
-    const bossId = f.boss && f.boss.id < 0 && f.rooms.find(r => r.type === 5) ? f.rooms.find(r => r.type === 5).subtype : f.boss.id;
-    list.appendChild(itemRow(bossName(bossId), f.boss.doubleTrouble ? 'double trouble' : `id ${bossId}`));
-    if (f.extraBosses && f.extraBosses.length) {
-      for (const b of f.extraBosses) list.appendChild(itemRow(bossName(b.id), 'extra boss'));
-    }
-    const rewards = f.rewards && f.rewards.length ? f.rewards : (f.reward ? [f.reward] : []);
-    for (const reward of rewards) {
-      if (!reward || !reward.item) continue;
-      const bossLabel = reward.bossId !== undefined && rewards.length > 1 ? ` · ${bossName(reward.bossId)}` : '';
-      list.appendChild(itemRow(itemName(reward.item), `reward · ${poolName(reward.pool)}${bossLabel}`));
-      for (const option of reward.options || []) {
-        list.appendChild(itemRow(itemName(option.item), `There's Options · ${poolName(option.pool)}`));
-      }
-      if (reward.extra) {
-        list.appendChild(itemRow(reward.extra.item ? itemName(reward.extra.item) : `Trinket ${reward.extra.trinket}`, 'boss extra drop'));
-      }
-    }
-    if (!rewards.some(r => r && r.item)) {
-      list.appendChild(h('div', 'empty-state', 'No boss item reward on this floor.'));
-    }
-    card.appendChild(list);
-    return card;
+    const label = h('span', '', p.item ? itemName(p.item) : supplyName(p));
+    if (meta) label.title = meta;
+    row.appendChild(label);
+    if (meta) row.appendChild(h('small', '', meta));
+    return row;
   }
 
   function supplyName(p) {
@@ -599,111 +546,93 @@
     return `Pickup ${p.variant}/${p.subtype}`;
   }
 
+  function pickupMeta(p) {
+    const meta = [];
+    if (p.price > 0) meta.push(`${p.price}¢`);
+    if (p.price < 0) meta.push(`${-p.price}♥`);
+    if (p.sale) meta.push('sale');
+    return meta.join(' ');
+  }
+
   function itemRows(pickups, opts = {}) {
     const list = h('div', 'item-list');
     const items = (pickups || []).filter(p => p && (p.item || opts.includeSupplies));
     if (!items.length) {
-      list.appendChild(h('div', 'empty-state', opts.empty || 'No collectible pedestal.'));
+      list.appendChild(h('div', 'muted', opts.empty || 'None'));
       return list;
     }
-    for (const p of items) {
-      const meta = [];
-      if (p.pool >= 0) meta.push(poolName(p.pool));
-      if (p.price > 0) meta.push(`${p.price}¢`);
-      if (p.price < 0) meta.push(`${-p.price} heart${p.price === -1 ? '' : 's'}`);
-      if (p.sale) meta.push('sale');
-      list.appendChild(itemRow(p.item ? itemName(p.item) : supplyName(p), meta.join(' · ') || 'seeded'));
-    }
+    for (const p of items) list.appendChild(itemVisual(p, pickupMeta(p)));
     return list;
   }
 
-  function itemRow(name, meta) {
-    const row = h('div', 'item-row');
-    row.append(h('span', 'item-name', name), h('span', 'item-meta', meta || ''));
-    return row;
+  function renderBossBlock(f) {
+    const box = block('Boss');
+    const bossId = f.boss && f.boss.id < 0 && f.rooms.find(r => r.type === 5) ? f.rooms.find(r => r.type === 5).subtype : f.boss.id;
+    const ul = h('ul', 'compact-list');
+    ul.appendChild(h('li', '', bossName(bossId)));
+    for (const b of f.extraBosses || []) ul.appendChild(h('li', '', bossName(b.id)));
+    box.appendChild(ul);
+    const rewards = f.rewards && f.rewards.length ? f.rewards : (f.reward ? [f.reward] : []);
+    const list = h('div', 'item-list');
+    for (const reward of rewards) {
+      if (reward && reward.item) list.appendChild(itemVisual({ item: reward.item }, rewards.length > 1 && reward.bossId !== undefined ? bossName(reward.bossId) : ''));
+      for (const option of (reward && reward.options) || []) list.appendChild(itemVisual({ item: option.item }, 'options'));
+      if (reward && reward.extra) list.appendChild(itemVisual({ item: reward.extra.item }, reward.extra.item ? 'extra' : `trinket ${reward.extra.trinket}`));
+    }
+    if (list.children.length) box.appendChild(list);
+    return box;
   }
 
-  function renderTreasureCard(f) {
+  function renderTreasureBlock(f) {
     const treasures = (f.items || []).filter(g => g.type === 4);
-    const card = detailCard('Treasure rooms', `${treasures.length} room${treasures.length === 1 ? '' : 's'}`);
+    const box = block('Treasure');
     if (!treasures.length) {
-      card.appendChild(h('div', 'empty-state', 'No treasure room generated under these constraints.'));
-      return card;
+      box.appendChild(h('div', 'muted', 'None'));
+      return box;
     }
     for (const group of treasures) {
-      const wrap = h('div', 'item-list');
-      const label = [`room ${group.room}`];
-      if (group.choice) label.push('choice');
-      if (group.moreOptions) label.push('More Options');
-      if (group.skipped) label.push('skipped branch');
-      wrap.appendChild(h('div', 'item-sub', label.join(' · ')));
-      wrap.appendChild(itemRows(group.pickups, { empty: 'Nothing spawns while this room is skipped.' }));
-      card.appendChild(wrap);
+      box.appendChild(itemRows(group.pickups, { empty: 'Skipped' }));
     }
-    return card;
+    return box;
   }
 
-  function renderDealCard(f, which) {
+  function renderDealBlock(f, which) {
     const isDevil = which === 'devil';
-    const card = detailCard(isDevil ? 'Devil deal branch' : 'Angel deal branch', 'alternative');
     const deal = f.deals && f.deals[which];
+    let note = '';
+    if (f.deals && f.deals.doorChances) note = pct(f.deals.doorChances.clean || 0);
+    const box = block(isDevil ? 'Devil' : 'Angel', note);
     if (!deal) {
-      card.appendChild(h('div', 'empty-state', 'No deal room is defined for this floor.'));
-      return card;
+      box.appendChild(h('div', 'muted', 'None'));
+      return box;
     }
-    if (f.deals.doorChances) {
-      const chances = h('div', 'chance-table');
-      const rows = [
-        ['no red-heart damage', f.deals.doorChances.clean],
-        ['hit before boss', f.deals.doorChances.floorHit],
-        ['hit in boss fight', f.deals.doorChances.bossHit],
-      ];
-      for (const [label, value] of rows) {
-        const row = h('div', 'chance-row');
-        row.append(h('span', '', label), h('strong', '', pct(value || 0)));
-        chances.appendChild(row);
-      }
-      card.appendChild(chances);
-    } else {
-      card.appendChild(h('div', 'empty-state', 'Door cannot open on this floor.'));
-    }
-    card.appendChild(itemRows(deal.pickups, { empty: `The ${which} layout contains no item pedestal.` }));
-    if (isDevil && deal.krampus && deal.krampus.possible) {
-      card.appendChild(h('div', 'item-sub', `Krampus roll ${deal.krampus.roll}; active only under the run's deal history.`));
-    }
-    return card;
+    box.appendChild(itemRows(deal.pickups, { empty: 'None' }));
+    return box;
   }
 
-  function renderOtherItemsCard(f) {
-    const groups = (f.items || []).filter(g => g.type !== 4 && g.type !== 2);
-    const card = detailCard('Other item rooms', 'pool order', true);
-    if (!groups.length) {
-      card.appendChild(h('div', 'empty-state', 'No planetarium, secret, curse, library, challenge, or other collectible room generated.'));
-      return card;
-    }
-    for (const group of groups) {
-      const wrap = h('div', 'item-list');
-      wrap.appendChild(h('div', 'item-sub', `${roomType(group.type).name} · room ${group.room}`));
-      wrap.appendChild(itemRows(group.pickups));
-      card.appendChild(wrap);
-    }
-    return card;
-  }
-
-  function renderShopCard(f) {
+  function renderShopBlock(f) {
     const groups = (f.items || []).filter(g => g.type === 2);
-    const card = detailCard('Shop inventory', 'prices included');
+    const box = block('Shop');
     if (!groups.length) {
-      card.appendChild(h('div', 'empty-state', 'No shop generated under these constraints.'));
-      return card;
+      box.appendChild(h('div', 'muted', 'None'));
+      return box;
+    }
+    for (const group of groups) box.appendChild(itemRows(group.pickups, { includeSupplies: true, empty: 'None' }));
+    return box;
+  }
+
+  function renderOtherBlock(f) {
+    const groups = (f.items || []).filter(g => g.type !== 4 && g.type !== 2);
+    const box = block('Other');
+    if (!groups.length) {
+      box.appendChild(h('div', 'muted', 'None'));
+      return box;
     }
     for (const group of groups) {
-      const wrap = h('div', 'item-list');
-      wrap.appendChild(h('div', 'item-sub', `Shop · room ${group.room}`));
-      wrap.appendChild(itemRows(group.pickups, { includeSupplies: true, empty: 'No shop wares.' }));
-      card.appendChild(wrap);
+      box.appendChild(h('div', 'muted', roomType(group.type).name));
+      box.appendChild(itemRows(group.pickups));
     }
-    return card;
+    return box;
   }
 
   async function start() {
