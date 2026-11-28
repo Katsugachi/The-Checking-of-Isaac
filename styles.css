@@ -131,6 +131,7 @@ main { width: min(1380px, 100%); margin: 0 auto; padding: 12px 14px 32px; }
 }
 .map-cell.clickable { cursor: pointer; }
 .map-cell.clickable:hover .map-tile { filter: brightness(1.3); }
+.map-cell.skipped { opacity: .45; }
 
 .floor-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; align-content: start; }
 .result-block { min-width: 0; }

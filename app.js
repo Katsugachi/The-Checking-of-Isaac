@@ -478,7 +478,7 @@
       const y = Math.floor(i / 13);
       const rt = roomType(room.type);
       const isStart = startRoom && room.id === startRoom.id;
-      const cell = h('div', `map-cell ${isStart ? 'start' : ''} ${rt.hidden ? 'secret' : ''}`);
+      const cell = h('div', `map-cell ${isStart ? 'start' : ''} ${rt.hidden ? 'secret' : ''} ${room.skipped ? 'skipped' : ''}`);
       cell.title = `${rt.name}${isStart ? ' · start' : ''}`;
       cell.appendChild(h('div', 'map-tile'));
       if (room.x === x && room.y === y && ICON_BY_ROOM[room.type] && data.minimapIcons[ICON_BY_ROOM[room.type]]) {
@@ -598,7 +598,12 @@
       return box;
     }
     for (const group of treasures) {
-      box.appendChild(itemRows(group.pickups, { empty: 'Skipped' }));
+      const notes = [];
+      if (group.choice) notes.push('choose one');
+      if (group.moreOptions) notes.push('More Options');
+      if (group.skipped) notes.push('skipped branch');
+      if (notes.length) box.appendChild(h('div', 'muted', notes.join(' · ')));
+      box.appendChild(itemRows(group.pickups, { empty: 'None' }));
     }
     return box;
   }
