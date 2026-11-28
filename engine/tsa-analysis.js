@@ -325,12 +325,14 @@
                     unentered, moreOptions: !!room.optionsLayout, choice });
             }
         }
-        if (bossRooms.length && !NO_REWARD_STAGES.includes(f.stage) && f.stage <= LAST_REWARD_STAGE) {
+        if (bossRooms.length) {
             f.rewards = [];
             for (const bossRoom of bossRooms) {
                 if (!bossRoom.seeds) continue;
                 const rec = spawn.roomRecord(data.items, bossRoom.stage, bossRoom.row);
                 const extra = (f.extraBosses || []).find(b => b.room === bossRoom.id);
+                const rewardStage = extra && f.xl ? f.stage + 1 : f.stage;
+                if (NO_REWARD_STAGES.includes(rewardStage) || rewardStage > LAST_REWARD_STAGE) continue;
                 const bossId = extra ? extra.id : (f.boss.id < 0 ? bossRoom.subtype : f.boss.id);
                 if (!rec) continue;
                 const bossRec = Object.assign({}, rec, { bossId });
