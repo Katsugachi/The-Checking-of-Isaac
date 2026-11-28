@@ -102,7 +102,7 @@ main { width: min(1380px, 100%); margin: 0 auto; padding: 12px 14px 32px; }
 .floor-heading h2 { margin: 0; font-size: 16px; font-family: Georgia, serif; font-weight: 600; }
 .floor-heading span { color: var(--muted); font-size: 12px; }
 
-.map-wrap { overflow: hidden; padding: 8px; background: #050505; border: 1px solid #211b17; }
+.map-wrap { overflow: auto; padding: 8px; background: #050505; border: 1px solid #211b17; }
 .map-grid {
   display: grid;
   grid-template-columns: repeat(13, 32px);
@@ -157,5 +157,5 @@ main { width: min(1380px, 100%); margin: 0 auto; padding: 12px 14px 32px; }
   #controls { width: 100%; flex-wrap: wrap; }
   #advanced { margin-left: 0; }
   .floor-card { grid-template-columns: 1fr; }
-  .advanced-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .advanced-grid { position: fixed; left: 14px; right: 14px; width: auto; max-height: 72vh; overflow: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
