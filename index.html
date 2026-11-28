@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>The Checking of Isaac</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="engine/tsa-rng.js"></script>
+  <script defer src="engine/tsa-geometry.js"></script>
+  <script defer src="engine/tsa-generator.js"></script>
+  <script defer src="engine/tsa-roomconfig.js"></script>
+  <script defer src="engine/tsa-bosspool.js"></script>
+  <script defer src="engine/tsa-floor.js"></script>
+  <script defer src="engine/tsa-run.js"></script>
+  <script defer src="engine/tsa-eden.js"></script>
+  <script defer src="engine/tsa-items.js"></script>
+  <script defer src="engine/tsa-spawn.js"></script>
+  <script defer src="engine/tsa-reroll.js"></script>
+  <script defer src="engine/tsa-deals.js"></script>
+  <script defer src="engine/tsa-analysis.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <noscript>The Checking of Isaac requires JavaScript. All calculation stays local in your browser.</noscript>
+  <div class="shell">
+    <aside class="constraints" aria-labelledby="constraints-title">
+      <div class="brand">
+        <div class="eyebrow">Repentance+ 1.9.7.17</div>
+        <h1 id="constraints-title">The Checking of Isaac</h1>
+        <p>Exact when every constraint is exact.</p>
+      </div>
+
+      <form id="controls" class="control-stack">
+        <section class="control-section primary-input">
+          <div class="section-heading">
+            <h2>Run identity</h2>
+            <span class="badge exact">exact input</span>
+          </div>
+          <label class="field">
+            <span>Seed</span>
+            <input id="seed" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" value="3JY1 6FLR" aria-describedby="seed-help">
+          </label>
+          <div id="seed-help" class="microcopy">Eight characters. Spaces are ignored.</div>
+          <div class="two-col">
+            <label class="field">
+              <span>Character</span>
+              <select id="character"></select>
+            </label>
+            <label class="field">
+              <span>Difficulty</span>
+              <select id="hard">
+                <option value="false">Normal</option>
+                <option value="true">Hard</option>
+              </select>
+            </label>
+          </div>
+          <label class="field">
+            <span>Unlock state</span>
+            <select id="unlocks">
+              <option value="all">Dead God / everything unlocked</option>
+              <option value="none">Fresh file / nothing unlocked</option>
+              <option value="save" disabled>My save file</option>
+            </select>
+          </label>
+          <button id="save-file" class="secondary-action" type="button">Load rep+persistentgamedata.dat</button>
+          <div id="save-status" class="microcopy">Exact partial unlocks require a save file.</div>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <h2>Route constraint</h2>
+            <span class="badge exact">exact input</span>
+          </div>
+          <div class="segmented" role="group" aria-label="Route presets">
+            <button type="button" data-route-preset="main" class="active">Main</button>
+            <button type="button" data-route-preset="alt">Alternate</button>
+          </div>
+          <div id="route-grid" class="route-grid" aria-label="Per-floor route lanes"></div>
+          <div class="microcopy">Floors 2–9 choose main or alternate progression. Floors 10–11 choose Sheol/Dark Room or Cathedral/Chest.</div>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <h2>Floor-start assumptions</h2>
+            <span class="badge dependent">run-dependent</span>
+          </div>
+          <div class="two-col">
+            <label class="field">
+              <span>Coins</span>
+              <input id="coins" type="number" min="0" max="99" value="5">
+            </label>
+            <label class="field">
+              <span>Keys</span>
+              <input id="keys" type="number" min="0" max="99" value="1">
+            </label>
+          </div>
+          <div class="check-grid">
+            <label><input id="fullHealth" type="checkbox" checked> Full health</label>
+            <label><input id="lowHealth" type="checkbox"> Low health</label>
+            <label><input id="enterTreasureRooms" type="checkbox" checked> Enter treasure rooms</label>
+            <label><input id="enterPlanetariums" type="checkbox" checked> Enter planetariums</label>
+            <label><input id="devilVisited" type="checkbox"> Devil room visited</label>
+            <label><input id="bookPickedUp" type="checkbox"> Book touched</label>
+            <label><input id="noCurses" type="checkbox"> Curses disabled</label>
+            <label><input id="edensBlessing" type="checkbox"> Eden's Blessing</label>
+            <label><input id="cainBirthright" type="checkbox"> Cain birthright</label>
+          </div>
+          <label class="field">
+            <span>Luck</span>
+            <input id="luck" type="number" step="0.1" value="0">
+          </label>
+        </section>
+
+        <section class="control-section">
+          <div class="section-heading">
+            <h2>Pickup constraint</h2>
+            <span class="badge dependent">run-dependent</span>
+          </div>
+          <label class="field">
+            <span>Collectibles by floor</span>
+            <textarea id="pickups" rows="3" placeholder="599@1, 414@2"></textarea>
+          </label>
+          <div class="microcopy">Format: itemId@floor, comma-separated. Ownership changes room generation and item pools from that floor onward. Click a treasure room on a map to override entered/skipped.</div>
+        </section>
+
+        <section class="control-section boundary-section">
+          <div class="section-heading">
+            <h2>Exactness boundary</h2>
+            <span class="badge dependent">constraint</span>
+          </div>
+          <ul class="boundary-list">
+            <li>Normal and Hard run generation are covered; challenge, daily and Greed modes fail outside this model.</li>
+            <li>Tainted Isaac and Tainted Lost are not offered because their item-pool rules need a separate model.</li>
+            <li>Deal contents are branch forecasts; which door opens depends on damage and deal history.</li>
+            <li>Assumed pickups, health, coins, keys and room-entry behavior are held constant unless you constrain them.</li>
+          </ul>
+        </section>
+
+        <section class="control-section ledger-section">
+          <div class="section-heading">
+            <h2>Constraint ledger</h2>
+            <span id="ledger-count" class="badge neutral">0 fixed</span>
+          </div>
+          <ul id="constraint-ledger" class="ledger"></ul>
+        </section>
+      </form>
+    </aside>
+
+    <main class="results">
+      <header class="results-header">
+        <div>
+          <div class="eyebrow">conditional oracle</div>
+          <h2 id="run-title">Waiting for data</h2>
+          <p id="run-subtitle">The engine and room data are loading locally.</p>
+        </div>
+        <div class="exactness-panel" aria-live="polite">
+          <span class="badge exact">binary-verified core</span>
+          <span class="badge branch">deal branches shown separately</span>
+          <span class="badge dependent">later floors depend on play</span>
+        </div>
+      </header>
+
+      <div id="notice" class="notice" hidden></div>
+      <nav id="floor-nav" class="floor-nav" aria-label="Floors"></nav>
+      <section id="eden-panel" class="eden-panel" hidden></section>
+      <section id="floors" class="floor-list" aria-live="polite"></section>
+    </main>
+  </div>
+</body>
+</html>
