@@ -567,18 +567,40 @@
     if (f.extraBosses && f.extraBosses.length) {
       for (const b of f.extraBosses) list.appendChild(itemRow(bossName(b.id), 'extra boss'));
     }
-    if (f.reward && f.reward.item) {
-      list.appendChild(itemRow(itemName(f.reward.item), `reward · ${poolName(f.reward.pool)}`));
-    } else {
+    const rewards = f.rewards && f.rewards.length ? f.rewards : (f.reward ? [f.reward] : []);
+    for (const reward of rewards) {
+      if (!reward || !reward.item) continue;
+      const bossLabel = reward.bossId !== undefined && rewards.length > 1 ? ` · ${bossName(reward.bossId)}` : '';
+      list.appendChild(itemRow(itemName(reward.item), `reward · ${poolName(reward.pool)}${bossLabel}`));
+      for (const option of reward.options || []) {
+        list.appendChild(itemRow(itemName(option.item), `There's Options · ${poolName(option.pool)}`));
+      }
+      if (reward.extra) {
+        list.appendChild(itemRow(reward.extra.item ? itemName(reward.extra.item) : `Trinket ${reward.extra.trinket}`, 'boss extra drop'));
+      }
+    }
+    if (!rewards.some(r => r && r.item)) {
       list.appendChild(h('div', 'empty-state', 'No boss item reward on this floor.'));
     }
     card.appendChild(list);
     return card;
   }
 
+  function supplyName(p) {
+    if (p.variant === 10) return ['Pickup', 'Red heart', 'Half red heart', 'Soul heart', 'Eternal heart', 'Double red heart'][p.subtype] || `Heart ${p.subtype}`;
+    if (p.variant === 20) return ['Pickup', 'Penny', 'Nickel', 'Dime'][p.subtype] || `Coin ${p.subtype}`;
+    if (p.variant === 30) return p.subtype === 2 ? 'Key ring' : 'Key';
+    if (p.variant === 40) return p.subtype === 4 ? 'Double bomb' : 'Bomb';
+    if (p.variant === 69) return p.subtype ? `Card/rune ${p.subtype}` : 'Card/rune';
+    if (p.variant === 70) return 'Pill';
+    if (p.variant === 90) return 'Trinket';
+    if (p.variant === 300) return 'Battery';
+    return `Pickup ${p.variant}/${p.subtype}`;
+  }
+
   function itemRows(pickups, opts = {}) {
     const list = h('div', 'item-list');
-    const items = (pickups || []).filter(p => p && p.item);
+    const items = (pickups || []).filter(p => p && (p.item || opts.includeSupplies));
     if (!items.length) {
       list.appendChild(h('div', 'empty-state', opts.empty || 'No collectible pedestal.'));
       return list;
@@ -589,7 +611,7 @@
       if (p.price > 0) meta.push(`${p.price}¢`);
       if (p.price < 0) meta.push(`${-p.price} heart${p.price === -1 ? '' : 's'}`);
       if (p.sale) meta.push('sale');
-      list.appendChild(itemRow(itemName(p.item), meta.join(' · ') || 'seeded'));
+      list.appendChild(itemRow(p.item ? itemName(p.item) : supplyName(p), meta.join(' · ') || 'seeded'));
     }
     return list;
   }
@@ -677,7 +699,7 @@
     for (const group of groups) {
       const wrap = h('div', 'item-list');
       wrap.appendChild(h('div', 'item-sub', `Shop · room ${group.room}`));
-      wrap.appendChild(itemRows(group.pickups, { empty: 'No collectible wares.' }));
+      wrap.appendChild(itemRows(group.pickups, { includeSupplies: true, empty: 'No shop wares.' }));
       card.appendChild(wrap);
     }
     return card;
