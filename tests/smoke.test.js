@@ -1,0 +1,84 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const rng = require(path.join(root, 'engine/tsa-rng.js'));
+for (const mod of ['geometry', 'generator', 'roomconfig', 'bosspool', 'floor', 'run', 'eden', 'items', 'spawn', 'reroll', 'deals', 'analysis']) {
+  require(path.join(root, `engine/tsa-${mod}.js`));
+}
+const analysis = require(path.join(root, 'engine/tsa-analysis.js'));
+
+const data = {
+  rooms: require(path.join(root, 'data/tsa-rooms.json')),
+  items: require(path.join(root, 'data/tsa-items-data.json')),
+  eden: require(path.join(root, 'data/tsa-eden-data.json')),
+  pickups: require(path.join(root, 'data/tsa-pickups-data.json')),
+};
+
+function analyze(seedText, plain = {}, routeLane = 'main') {
+  const settings = analysis.settingsFrom(Object.assign({ character: 0, hard: false, unlocks: 'all' }, plain));
+  const route = Array.from({ length: 12 }, (_, i) => routeLane === 'alt' && i + 1 >= 2 && i + 1 <= 11 ? 'alt' : 'main');
+  return analysis.analyze(rng.stringToSeed(seedText), data, settings, route, { deals: true, rerolls: 0, drops: false });
+}
+
+test('seed strings round-trip through the game encoding', () => {
+  const seed = rng.stringToSeed('3JY16FLR');
+  assert.equal(seed, 3318088168);
+  assert.equal(rng.seedToString(seed), '3JY1 6FLR');
+  assert.equal(rng.stringToSeed(rng.seedToString(seed)), seed);
+  assert.equal(rng.stringToSeed('not a seed'), 0);
+});
+
+test('known main-route seed produces exact regression fixtures', () => {
+  const result = analyze('3JY16FLR');
+  assert.equal(result.floors.length, 12);
+  const first = result.floors[0];
+  assert.equal(first.name, 'Cellar I');
+  assert.equal(first.rooms.length, 14);
+  assert.equal(first.boss.id, 13);
+  assert.equal(first.reward.item, 547);
+  const treasure = first.items.find(x => x.type === 4);
+  assert.equal(treasure.pickups[0].item, 448);
+  assert.deepEqual(first.deals.devil.pickups.filter(p => p.item).map(p => p.item), [216, 506]);
+  assert.deepEqual(first.deals.angel.pickups.filter(p => p.item).map(p => p.item), [78]);
+  const start = first.rooms.find(r => r.distance === 0);
+  assert.equal(start.x, 6);
+  assert.equal(start.y, 6);
+});
+
+test('every generated floor exposes map, treasure, boss and deal branches', () => {
+  const result = analyze('3JY16FLR');
+  assert.equal(result.floors.length, 12);
+  for (const floor of result.floors) {
+    assert.ok(floor.rooms.length >= 5, `${floor.name} has rooms`);
+    assert.ok(floor.rooms.some(r => r.type === 5), `${floor.name} has a boss room`);
+    assert.ok(floor.boss && Number.isFinite(floor.boss.id), `${floor.name} has a boss identity`);
+    assert.ok(floor.deals && floor.deals.devil && floor.deals.angel, `${floor.name} has deal branches`);
+    assert.ok(floor.rooms.some(r => r.distance === 0), `${floor.name} has a start room`);
+  }
+});
+
+test('difficulty and route constraints materially affect generation', () => {
+  const normal = analyze('3JY16FLR');
+  const hard = analyze('3JY16FLR', { hard: true });
+  const alt = analyze('3JY16FLR', {}, 'alt');
+  assert.notDeepEqual(
+    normal.floors.map(f => [f.name, f.rooms.length, f.boss.id]),
+    hard.floors.map(f => [f.name, f.rooms.length, f.boss.id]),
+  );
+  assert.equal(alt.floors[1].name.includes('Downpour') || alt.floors[1].name.includes('Dross'), true);
+  assert.equal(alt.floors[9].name, 'Cathedral');
+});
+
+test('pickup constraints are carried as deterministic run state', () => {
+  const settings = analysis.settingsFrom({
+    character: 0,
+    hard: false,
+    unlocks: 'all',
+    pickups: [{ item: 599, floor: 2 }, { item: 414, floor: 1 }],
+  });
+  assert.deepEqual(settings.pickups, [{ item: 599, floor: 2 }, { item: 414, floor: 1 }]);
+});
