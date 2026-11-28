@@ -108,6 +108,7 @@ main { width: min(1380px, 100%); margin: 0 auto; padding: 12px 14px 32px; }
   grid-template-columns: repeat(13, 36px);
   grid-auto-rows: 32px;
   width: max-content;
+  margin: 0 auto;
   image-rendering: pixelated;
 }
 .map-cell { position: relative; width: 36px; height: 32px; }
@@ -161,5 +162,19 @@ main { width: min(1380px, 100%); margin: 0 auto; padding: 12px 14px 32px; }
   #controls { width: 100%; flex-wrap: wrap; }
   #advanced { margin-left: 0; }
   .floor-card { grid-template-columns: 1fr; }
-  .advanced-grid { position: fixed; left: 14px; right: 14px; width: auto; max-height: 72vh; overflow: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .advanced-grid { position: fixed; top: 12px; left: 14px; right: 14px; width: auto; max-height: calc(100vh - 24px); overflow: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  main { padding-left: 8px; padding-right: 8px; }
+  .advanced-grid { grid-template-columns: 1fr; }
+  .advanced-grid label { white-space: normal; min-width: 0; }
+  .advanced-grid input, .advanced-grid select { min-width: 0; flex: 1 1 0; }
+  .route-grid { grid-template-columns: repeat(3, 1fr); }
+  .map-grid { zoom: .84; }
+}
+
+@media (max-width: 400px) {
+  .route-grid { grid-template-columns: repeat(2, 1fr); }
+  .map-grid { zoom: .58; }
 }
