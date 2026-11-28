@@ -377,7 +377,8 @@
         else if (boss === BOSS.CHAD && special(ITEM.LITTLE_CHAD)) item = ITEM.LITTLE_CHAD;
         else if (boss === BOSS.GISH && special(ITEM.LITTLE_GISH)) item = ITEM.LITTLE_GISH;
         else if (boss === BOSS.STEVEN && (special(ITEM.STEVEN) || special(ITEM.LITTLE_STEVEN))) {
-            item = !special(ITEM.LITTLE_STEVEN) || r.randomInt(LITTLE_STEVEN_ODDS) === 0 ? ITEM.STEVEN : ITEM.LITTLE_STEVEN;
+            item = !special(ITEM.STEVEN) ? ITEM.LITTLE_STEVEN
+                : (!special(ITEM.LITTLE_STEVEN) || r.randomInt(LITTLE_STEVEN_ODDS) === 0 ? ITEM.STEVEN : ITEM.LITTLE_STEVEN);
         } else if ((boss >= BOSS.FAMINE && boss <= BOSS.DEATH) || boss === BOSS.CONQUEST || boss === BOSS.HEADLESS_HORSEMAN) {
             item = r.randomInt(HORSEMAN_CHOICES) ? ITEM.BALL_OF_BANDAGES : ITEM.CUBE_OF_MEAT;
             if (owns(ITEM.CUBE_OF_MEAT)) item = ITEM.CUBE_OF_MEAT;
