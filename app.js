@@ -337,6 +337,12 @@
       result.route = route;
       state.result = result;
       render(c, result);
+      if (state.focusTreasure) {
+        const key = state.focusTreasure;
+        state.focusTreasure = null;
+        const focused = document.querySelector(`[data-treasure-key="${key}"]`);
+        if (focused) focused.focus();
+      }
     } catch (err) {
       console.error(err);
       clearResults('Generation failed');
@@ -488,16 +494,18 @@
         cell.style.setProperty('--icon-pos', `-${crop[0] * 2}px -${crop[1] * 2}px`);
       }
       if (room.type === 4) {
+        const key = TSA.run.treasureKey(f.n, f.lane, room.index);
+        cell.dataset.treasureKey = key;
         cell.classList.add('clickable');
         cell.tabIndex = 0;
         cell.setAttribute('role', 'button');
         cell.addEventListener('keydown', ev => {
           if (ev.key !== 'Enter' && ev.key !== ' ') return;
           ev.preventDefault();
+          state.focusTreasure = key;
           cell.click();
         });
         cell.addEventListener('click', () => {
-          const key = TSA.run.treasureKey(f.n, f.lane, room.index);
           const baseline = $('enterTreasureRooms').checked;
           const currentlyEntered = state.enteredTreasure.has(key) || (!state.skippedTreasure.has(key) && baseline);
           const nextEntered = !currentlyEntered;
