@@ -170,6 +170,29 @@ def run(args):
                 if args.screenshots:
                     page.screenshot(path=args.screenshots / "desktop-native-observation.png", full_page=True)
 
+            # Browser race regression using a paused request; no game parity claim.
+            pending = []
+            page.route("**/api/capabilities", lambda route: route.fulfill(
+                json={"firstFloor":{"enabled":True, "unlockProfile":"fresh disposable port profile"}},
+            ))
+            page.route("**/api/first-floor", lambda route: pending.append(route))
+            page.reload(wait_until="networkidle")
+            generate = page.get_by_role("button", name="Generate first-floor map")
+            expect(generate).to_be_enabled()
+            seed_input.fill(BEDROCK)
+            generate.click()
+            expect(page.locator("#result-status")).to_have_text("Running port…")
+            seed_input.fill("B911 992E")
+            expect(page.locator("#result-status")).to_have_text("Inputs changed")
+            expect(generate).to_be_disabled()
+            assert len(pending) == 1
+            pending.pop().fulfill(status=200, json={"recording":fixture})
+            expect(generate).to_be_enabled()
+            expect(page.locator("#result-status")).to_have_text("Inputs changed")
+            expect(page.locator(".map-board")).to_have_count(0)
+            page.unroute("**/api/first-floor")
+            page.unroute("**/api/capabilities")
+
             if args.native_generate_seed:
                 page.reload(wait_until="networkidle")
                 generate = page.get_by_role("button", name="Generate first-floor map")

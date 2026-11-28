@@ -1,0 +1,72 @@
+{
+  "mode": "Assisted actual WASM encounter smoke; not natural route/parity or defeat",
+  "runSeed": "Y0Q3 M6Z1",
+  "stageCommand": "stage 8c",
+  "floorNativeLog": [
+    "[odsa] [INFO] - Level::Init m_Stage 8, m_StageType 4 Seed 2442809833",
+    "[odsa] [INFO] - Room 1.2(Start Room)"
+  ],
+  "generatedBoss": {
+    "gridIndex": 92,
+    "safeGridIndex": 92,
+    "type": 5,
+    "variant": 6000,
+    "shape": 1,
+    "listIndex": 0,
+    "spawnSeed": 1561594206,
+    "awardSeed": 1659233742
+  },
+  "bossEntranceCommand": "l Game():ChangeRoom(92)",
+  "bossEntranceNativeLog": [
+    "[odsa] [INFO] - Room 5.6000(Mother)",
+    "[odsa] [INFO] - SpawnRNG seed: 1561594206",
+    "[odsa] [INFO] - Lua mem usage: 819 KB and 614 bytes",
+    "[odsa] [INFO] - [warn] no animation named Open Animation"
+  ],
+  "motherArenaNativeLog": [
+    "[odsa] [INFO] - [Frame 704] Starting room transition (type 22) ",
+    "[odsa] [INFO] - Room 5.1(Mother)",
+    "[odsa] [INFO] - SpawnRNG seed: 2322191961",
+    "[odsa] [INFO] - Spawn Entity with Type(912), Variant(0), Pos(320.00,160.00)",
+    "[odsa] [INFO] - Lua mem usage: 817 KB and 537 bytes"
+  ],
+  "motherArenaState": {
+    "frame": 5378,
+    "stage": 8,
+    "stageType": 4,
+    "runFrame": 704,
+    "room": 4294967286,
+    "roomWidth": 15,
+    "roomHeight": 16,
+    "live": true,
+    "transition": 2,
+    "console": 0
+  },
+  "postCombatInput": {
+    "frame": 5671,
+    "stage": 8,
+    "stageType": 4,
+    "runFrame": 782,
+    "room": 4294967286,
+    "roomWidth": 15,
+    "roomHeight": 16,
+    "live": true,
+    "transition": 0,
+    "console": 0
+  },
+  "portBuild": "tboistable29@5fb84d6d39b450b642fc24e1138351f4e545a68e",
+  "gameVersion": "Binding of Isaac: Repentance+ v1.9.7.17.J460",
+  "inputCommands": [
+    "stage 8c",
+    "l Game():ChangeRoom(92)",
+    "l Isaac.GetPlayer(0).Position=Vector(405,280)",
+    "A (move left into the pit)",
+    "Up arrow (attack)"
+  ],
+  "motherArenaRoomIndexSigned": -10,
+  "limits": [
+    "Used console stage/room jump and position assistance.",
+    "No natural unlock, knife-piece sequence, or floor-by-floor route was exercised.",
+    "No Mother defeat or predictor parity for Corpse II is asserted."
+  ]
+}

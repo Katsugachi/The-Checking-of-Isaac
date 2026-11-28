@@ -158,6 +158,41 @@ function roomCells(room) {
     x:room.x + n % (room.width ?? 1), y:room.y + Math.floor(n/(room.width ?? 1)),
   }));
 }
+// Exposed clockwise tile edges form the visual boundary of an L-shaped room.
+function footprintPath(cells, x, y) {
+  const key = (a, b) => a + ":" + b;
+  const filled = new Set(cells.map((cell) => key(cell.x, cell.y)));
+  const edges = new Map();
+  const add = (a, b, c, d) => {
+    const from = key(a,b);
+    if (edges.has(from)) return false;
+    edges.set(from, {a,b,c,d});
+    return true;
+  };
+  for (const {x:a, y:b} of cells) {
+    if (!filled.has(key(a,b-1)) && !add(a,b,a+1,b)) return null;
+    if (!filled.has(key(a+1,b)) && !add(a+1,b,a+1,b+1)) return null;
+    if (!filled.has(key(a,b+1)) && !add(a+1,b+1,a,b+1)) return null;
+    if (!filled.has(key(a-1,b)) && !add(a,b+1,a,b)) return null;
+  }
+  const ring = [];
+  let next = edges.keys().next().value;
+  const start = next;
+  do {
+    const edge = edges.get(next);
+    if (!edge || ring.length >= edges.size) return null;
+    ring.push(edge);
+    next = key(edge.c, edge.d);
+  } while (next !== start);
+  if (ring.length !== edges.size) return null;
+  const vertices = ring.map((edge, i) => {
+    const before = ring[(i+ring.length-1)%ring.length];
+    const insetX = -(edge.d - edge.b || before.d - before.b) * PAD;
+    const insetY = (edge.c - edge.a || before.c - before.a) * PAD;
+    return `${x(edge.a)-PAD+insetX} ${y(edge.b)-PAD+insetY}`;
+  });
+  return "M" + vertices.join("L") + "Z";
+}
 function connectedCells(a, b) {
   return a.flatMap((one) => b.filter((two) => Math.abs(one.x - two.x) + Math.abs(one.y - two.y) === 1).map((two) => [one, two]));
 }
@@ -203,11 +238,16 @@ function buildMap(rooms) {
     const title = svg("title");
     title.textContent = `${roomName(room)} (${room.x}, ${room.y})`;
     graphic.append(title);
-    // Full rectangles should read and connect as one room; explicit L-shaped footprints use their cells.
-    if (explicitCells(room)) {
-      for (const cell of roomCells(room)) graphic.append(svg("rect", {x:x(cell.x),y:y(cell.y),width:39,height:39,rx:4,class:`room ${kind}`}));
-    } else {
+    // Draw contiguous occupancies as one room and never fill the missing corner of an L.
+    const cells = explicitCells(room);
+    const full = !cells || (cells.length === (room.width ?? 1) * (room.height ?? 1) &&
+      new Set(cells.map((cell) => cell.x + ":" + cell.y)).size === cells.length);
+    if (full) {
       graphic.append(svg("rect",{x:x(room.x),y:y(room.y),width:(room.width ?? 1)*TILE-6,height:(room.height ?? 1)*TILE-6,rx:4,class:`room ${kind}`}));
+    } else {
+      const path = footprintPath(cells, x, y);
+      if (path) graphic.append(svg("path", {d:path, "stroke-linejoin":"round", class:`room ${kind}`}));
+      else for (const cell of cells) graphic.append(svg("rect", {x:x(cell.x),y:y(cell.y),width:39,height:39,rx:4,class:`room ${kind}`}));
     }
     const marker = roomTypes[kind]?.[0] ?? "·";
     if (marker) {

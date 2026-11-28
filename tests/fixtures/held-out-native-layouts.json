@@ -1,0 +1,747 @@
+[
+  {
+    "context": {
+      "startSeed": "EK1K GQEK",
+      "seedU32": 763489477,
+      "character": "Isaac",
+      "difficulty": "Normal",
+      "unlockProfile": "clean fresh file",
+      "source": "pristine WASM port plus read-only console query",
+      "portBuild": "tboistable29@5fb84d6d39b450b642fc24e1138351f4e545a68e",
+      "gameVersion": "Repentance+ v1.9.7.17.J460"
+    },
+    "nativeSeed": "[odsa] [INFO] - RNG Start Seed: EK1K GQEK (763489477) [New, 1]",
+    "floor": {
+      "nativeLevelInit": "[odsa] [INFO] - Level::Init m_Stage 1, m_StageType 0 Seed 149416761",
+      "stage": 1,
+      "stageType": 0,
+      "startGridIndex": 84,
+      "rooms": [
+        {
+          "gridIndex": 88,
+          "safeGridIndex": 88,
+          "type": 5,
+          "variant": 5021,
+          "shape": 1,
+          "listIndex": 0,
+          "spawnSeed": 1513118062,
+          "awardSeed": 311597151
+        },
+        {
+          "gridIndex": 73,
+          "safeGridIndex": 73,
+          "type": 8,
+          "variant": 14,
+          "shape": 1,
+          "listIndex": 1,
+          "spawnSeed": 1505004182,
+          "awardSeed": 2740729707
+        },
+        {
+          "gridIndex": 82,
+          "safeGridIndex": 82,
+          "type": 2,
+          "variant": 0,
+          "shape": 1,
+          "listIndex": 2,
+          "spawnSeed": 3715467818,
+          "awardSeed": 4263745276
+        },
+        {
+          "gridIndex": 68,
+          "safeGridIndex": 68,
+          "type": 4,
+          "variant": 4,
+          "shape": 1,
+          "listIndex": 3,
+          "spawnSeed": 1516228101,
+          "awardSeed": 683840763
+        },
+        {
+          "gridIndex": 98,
+          "safeGridIndex": 98,
+          "type": 13,
+          "variant": 11,
+          "shape": 1,
+          "listIndex": 4,
+          "spawnSeed": 2673746353,
+          "awardSeed": 4230179326
+        },
+        {
+          "gridIndex": 83,
+          "safeGridIndex": 83,
+          "type": 7,
+          "variant": 37,
+          "shape": 1,
+          "listIndex": 5,
+          "spawnSeed": 2651126123,
+          "awardSeed": 2069621918
+        },
+        {
+          "gridIndex": 94,
+          "safeGridIndex": 94,
+          "type": 29,
+          "variant": 8,
+          "shape": 1,
+          "listIndex": 6,
+          "spawnSeed": 4169268183,
+          "awardSeed": 2519213480
+        },
+        {
+          "gridIndex": 84,
+          "safeGridIndex": 84,
+          "type": 1,
+          "variant": 2,
+          "shape": 1,
+          "listIndex": 7,
+          "spawnSeed": 2530111787,
+          "awardSeed": 227383375
+        },
+        {
+          "gridIndex": 85,
+          "safeGridIndex": 85,
+          "type": 1,
+          "variant": 1040,
+          "shape": 1,
+          "listIndex": 8,
+          "spawnSeed": 456354683,
+          "awardSeed": 3797315732
+        },
+        {
+          "gridIndex": 71,
+          "safeGridIndex": 71,
+          "type": 1,
+          "variant": 59,
+          "shape": 1,
+          "listIndex": 9,
+          "spawnSeed": 721332714,
+          "awardSeed": 12626933
+        },
+        {
+          "gridIndex": 56,
+          "safeGridIndex": 57,
+          "type": 1,
+          "variant": 800,
+          "shape": 9,
+          "listIndex": 10,
+          "spawnSeed": 1079934481,
+          "awardSeed": 1954772864
+        },
+        {
+          "gridIndex": 86,
+          "safeGridIndex": 86,
+          "type": 1,
+          "variant": 283,
+          "shape": 1,
+          "listIndex": 11,
+          "spawnSeed": 2368347227,
+          "awardSeed": 2657233747
+        },
+        {
+          "gridIndex": 87,
+          "safeGridIndex": 87,
+          "type": 1,
+          "variant": 284,
+          "shape": 1,
+          "listIndex": 12,
+          "spawnSeed": 1126604950,
+          "awardSeed": 2755224731
+        }
+      ]
+    },
+    "limits": [
+      "observed generated floor, no later route parity claimed",
+      "item pedestals require actual room visits; absent here"
+    ]
+  },
+  {
+    "context": {
+      "startSeed": "VXP1 D831",
+      "seedU32": 3543404038,
+      "character": "Isaac",
+      "difficulty": "Normal",
+      "unlockProfile": "clean fresh file",
+      "source": "pristine WASM port plus read-only console query",
+      "portBuild": "tboistable29@5fb84d6d39b450b642fc24e1138351f4e545a68e",
+      "gameVersion": "Repentance+ v1.9.7.17.J460"
+    },
+    "nativeSeed": "[odsa] [INFO] - RNG Start Seed: VXP1 D831 (3543404038) [New, 1]",
+    "floor": {
+      "nativeLevelInit": "[odsa] [INFO] - Level::Init m_Stage 1, m_StageType 0 Seed 999874100",
+      "stage": 1,
+      "stageType": 0,
+      "startGridIndex": 84,
+      "rooms": [
+        {
+          "gridIndex": 93,
+          "safeGridIndex": 93,
+          "type": 5,
+          "variant": 2053,
+          "shape": 1,
+          "listIndex": 0,
+          "spawnSeed": 639818746,
+          "awardSeed": 4209090931
+        },
+        {
+          "gridIndex": 121,
+          "safeGridIndex": 121,
+          "type": 8,
+          "variant": 28,
+          "shape": 1,
+          "listIndex": 1,
+          "spawnSeed": 2933911162,
+          "awardSeed": 830101143
+        },
+        {
+          "gridIndex": 69,
+          "safeGridIndex": 69,
+          "type": 2,
+          "variant": 0,
+          "shape": 1,
+          "listIndex": 2,
+          "spawnSeed": 3378483621,
+          "awardSeed": 2131561093
+        },
+        {
+          "gridIndex": 59,
+          "safeGridIndex": 59,
+          "type": 4,
+          "variant": 26,
+          "shape": 1,
+          "listIndex": 3,
+          "spawnSeed": 9339162,
+          "awardSeed": 1444319643
+        },
+        {
+          "gridIndex": 74,
+          "safeGridIndex": 74,
+          "type": 21,
+          "variant": 11,
+          "shape": 1,
+          "listIndex": 4,
+          "spawnSeed": 897789697,
+          "awardSeed": 1228213379
+        },
+        {
+          "gridIndex": 109,
+          "safeGridIndex": 109,
+          "type": 7,
+          "variant": 36,
+          "shape": 1,
+          "listIndex": 5,
+          "spawnSeed": 2175528875,
+          "awardSeed": 1097568603
+        },
+        {
+          "gridIndex": 99,
+          "safeGridIndex": 99,
+          "type": 29,
+          "variant": 3,
+          "shape": 1,
+          "listIndex": 6,
+          "spawnSeed": 4062294391,
+          "awardSeed": 2584374158
+        },
+        {
+          "gridIndex": 84,
+          "safeGridIndex": 84,
+          "type": 1,
+          "variant": 2,
+          "shape": 1,
+          "listIndex": 7,
+          "spawnSeed": 397101394,
+          "awardSeed": 848649738
+        },
+        {
+          "gridIndex": 72,
+          "safeGridIndex": 72,
+          "type": 1,
+          "variant": 831,
+          "shape": 12,
+          "listIndex": 8,
+          "spawnSeed": 1534613648,
+          "awardSeed": 2664322110
+        },
+        {
+          "gridIndex": 97,
+          "safeGridIndex": 97,
+          "type": 1,
+          "variant": 852,
+          "shape": 1,
+          "listIndex": 9,
+          "spawnSeed": 3253926975,
+          "awardSeed": 917802205
+        },
+        {
+          "gridIndex": 82,
+          "safeGridIndex": 82,
+          "type": 1,
+          "variant": 405,
+          "shape": 8,
+          "listIndex": 10,
+          "spawnSeed": 2401117364,
+          "awardSeed": 3228526249
+        },
+        {
+          "gridIndex": 108,
+          "safeGridIndex": 108,
+          "type": 1,
+          "variant": 263,
+          "shape": 1,
+          "listIndex": 11,
+          "spawnSeed": 2649823833,
+          "awardSeed": 4233964242
+        },
+        {
+          "gridIndex": 107,
+          "safeGridIndex": 107,
+          "type": 1,
+          "variant": 1192,
+          "shape": 1,
+          "listIndex": 12,
+          "spawnSeed": 2147645948,
+          "awardSeed": 2703335056
+        },
+        {
+          "gridIndex": 106,
+          "safeGridIndex": 106,
+          "type": 1,
+          "variant": 31,
+          "shape": 1,
+          "listIndex": 13,
+          "spawnSeed": 1919766692,
+          "awardSeed": 369014828
+        }
+      ]
+    },
+    "limits": [
+      "observed generated floor, no later route parity claimed",
+      "item pedestals require actual room visits; absent here"
+    ]
+  },
+  {
+    "context": {
+      "startSeed": "ARA4 90MW",
+      "seedU32": 204394532,
+      "character": "Isaac",
+      "difficulty": "Normal",
+      "unlockProfile": "clean fresh file",
+      "source": "pristine WASM port plus read-only console query",
+      "portBuild": "tboistable29@5fb84d6d39b450b642fc24e1138351f4e545a68e",
+      "gameVersion": "Repentance+ v1.9.7.17.J460"
+    },
+    "nativeSeed": "[odsa] [INFO] - RNG Start Seed: ARA4 90MW (204394532) [New, 1]",
+    "floor": {
+      "nativeLevelInit": "[odsa] [INFO] - Level::Init m_Stage 1, m_StageType 0 Seed 2879286078",
+      "stage": 1,
+      "stageType": 0,
+      "startGridIndex": 84,
+      "rooms": [
+        {
+          "gridIndex": 54,
+          "safeGridIndex": 54,
+          "type": 5,
+          "variant": 1016,
+          "shape": 1,
+          "listIndex": 0,
+          "spawnSeed": 3497108514,
+          "awardSeed": 3538034054
+        },
+        {
+          "gridIndex": 66,
+          "safeGridIndex": 66,
+          "type": 8,
+          "variant": 21,
+          "shape": 1,
+          "listIndex": 1,
+          "spawnSeed": 2595373364,
+          "awardSeed": 3006256847
+        },
+        {
+          "gridIndex": 57,
+          "safeGridIndex": 57,
+          "type": 2,
+          "variant": 0,
+          "shape": 1,
+          "listIndex": 2,
+          "spawnSeed": 1675249459,
+          "awardSeed": 3979414187
+        },
+        {
+          "gridIndex": 97,
+          "safeGridIndex": 97,
+          "type": 4,
+          "variant": 39,
+          "shape": 1,
+          "listIndex": 3,
+          "spawnSeed": 2671528227,
+          "awardSeed": 3242082716
+        },
+        {
+          "gridIndex": 85,
+          "safeGridIndex": 85,
+          "type": 10,
+          "variant": 3,
+          "shape": 1,
+          "listIndex": 4,
+          "spawnSeed": 3951894515,
+          "awardSeed": 1718714016
+        },
+        {
+          "gridIndex": 72,
+          "safeGridIndex": 72,
+          "type": 7,
+          "variant": 11,
+          "shape": 1,
+          "listIndex": 5,
+          "spawnSeed": 308264858,
+          "awardSeed": 1926831691
+        },
+        {
+          "gridIndex": 43,
+          "safeGridIndex": 43,
+          "type": 29,
+          "variant": 1,
+          "shape": 1,
+          "listIndex": 6,
+          "spawnSeed": 222541348,
+          "awardSeed": 129847915
+        },
+        {
+          "gridIndex": 84,
+          "safeGridIndex": 84,
+          "type": 1,
+          "variant": 2,
+          "shape": 1,
+          "listIndex": 7,
+          "spawnSeed": 9216081,
+          "awardSeed": 1463820048
+        },
+        {
+          "gridIndex": 71,
+          "safeGridIndex": 71,
+          "type": 1,
+          "variant": 513,
+          "shape": 1,
+          "listIndex": 8,
+          "spawnSeed": 2854458868,
+          "awardSeed": 3581525395
+        },
+        {
+          "gridIndex": 70,
+          "safeGridIndex": 70,
+          "type": 1,
+          "variant": 313,
+          "shape": 1,
+          "listIndex": 9,
+          "spawnSeed": 736054525,
+          "awardSeed": 3040726397
+        },
+        {
+          "gridIndex": 69,
+          "safeGridIndex": 69,
+          "type": 1,
+          "variant": 29,
+          "shape": 1,
+          "listIndex": 10,
+          "spawnSeed": 3770062447,
+          "awardSeed": 2504542352
+        },
+        {
+          "gridIndex": 67,
+          "safeGridIndex": 67,
+          "type": 1,
+          "variant": 423,
+          "shape": 8,
+          "listIndex": 11,
+          "spawnSeed": 2390245614,
+          "awardSeed": 1591827784
+        }
+      ]
+    },
+    "limits": [
+      "observed generated floor, no later route parity claimed",
+      "item pedestals require actual room visits; absent here"
+    ]
+  },
+  {
+    "context": {
+      "startSeed": "ZA27 VMBX",
+      "seedU32": 2816385617,
+      "character": "Isaac",
+      "difficulty": "Normal",
+      "unlockProfile": "clean fresh file",
+      "source": "pristine WASM port plus read-only console query",
+      "portBuild": "tboistable29@5fb84d6d39b450b642fc24e1138351f4e545a68e",
+      "gameVersion": "Repentance+ v1.9.7.17.J460"
+    },
+    "nativeSeed": "[odsa] [INFO] - RNG Start Seed: ZA27 VMBX (2816385617) [New, 1]",
+    "floor": {
+      "nativeLevelInit": "[odsa] [INFO] - Level::Init m_Stage 1, m_StageType 0 Seed 4017215739",
+      "stage": 1,
+      "stageType": 0,
+      "startGridIndex": 84,
+      "rooms": [
+        {
+          "gridIndex": 127,
+          "safeGridIndex": 127,
+          "type": 5,
+          "variant": 1025,
+          "shape": 1,
+          "listIndex": 0,
+          "spawnSeed": 915081072,
+          "awardSeed": 2946332132
+        },
+        {
+          "gridIndex": 139,
+          "safeGridIndex": 139,
+          "type": 8,
+          "variant": 11,
+          "shape": 1,
+          "listIndex": 1,
+          "spawnSeed": 3827502739,
+          "awardSeed": 1223241756
+        },
+        {
+          "gridIndex": 101,
+          "safeGridIndex": 101,
+          "type": 2,
+          "variant": 0,
+          "shape": 1,
+          "listIndex": 2,
+          "spawnSeed": 2692398784,
+          "awardSeed": 3123814180
+        },
+        {
+          "gridIndex": 97,
+          "safeGridIndex": 97,
+          "type": 4,
+          "variant": 12,
+          "shape": 1,
+          "listIndex": 3,
+          "spawnSeed": 2682817266,
+          "awardSeed": 2971544585
+        },
+        {
+          "gridIndex": 71,
+          "safeGridIndex": 71,
+          "type": 10,
+          "variant": 3,
+          "shape": 1,
+          "listIndex": 4,
+          "spawnSeed": 1375960538,
+          "awardSeed": 122772950
+        },
+        {
+          "gridIndex": 72,
+          "safeGridIndex": 72,
+          "type": 7,
+          "variant": 6,
+          "shape": 1,
+          "listIndex": 5,
+          "spawnSeed": 318928875,
+          "awardSeed": 4140611936
+        },
+        {
+          "gridIndex": 111,
+          "safeGridIndex": 111,
+          "type": 29,
+          "variant": 0,
+          "shape": 1,
+          "listIndex": 6,
+          "spawnSeed": 3173244106,
+          "awardSeed": 2813143187
+        },
+        {
+          "gridIndex": 84,
+          "safeGridIndex": 84,
+          "type": 1,
+          "variant": 2,
+          "shape": 1,
+          "listIndex": 7,
+          "spawnSeed": 1922924239,
+          "awardSeed": 1930627635
+        },
+        {
+          "gridIndex": 85,
+          "safeGridIndex": 85,
+          "type": 1,
+          "variant": 177,
+          "shape": 1,
+          "listIndex": 8,
+          "spawnSeed": 2983928905,
+          "awardSeed": 1266609531
+        },
+        {
+          "gridIndex": 86,
+          "safeGridIndex": 86,
+          "type": 1,
+          "variant": 263,
+          "shape": 1,
+          "listIndex": 9,
+          "spawnSeed": 3894167473,
+          "awardSeed": 3755974881
+        },
+        {
+          "gridIndex": 99,
+          "safeGridIndex": 99,
+          "type": 1,
+          "variant": 802,
+          "shape": 11,
+          "listIndex": 10,
+          "spawnSeed": 1375081195,
+          "awardSeed": 2147524238
+        },
+        {
+          "gridIndex": 126,
+          "safeGridIndex": 126,
+          "type": 1,
+          "variant": 915,
+          "shape": 1,
+          "listIndex": 11,
+          "spawnSeed": 3160024108,
+          "awardSeed": 889238456
+        }
+      ]
+    },
+    "limits": [
+      "observed generated floor, no later route parity claimed",
+      "item pedestals require actual room visits; absent here"
+    ]
+  },
+  {
+    "context": {
+      "startSeed": "Y0Q3 M6Z1",
+      "seedU32": 2859657743,
+      "character": "Isaac",
+      "difficulty": "Normal",
+      "unlockProfile": "clean fresh file",
+      "source": "pristine WASM port plus read-only console query",
+      "portBuild": "tboistable29@5fb84d6d39b450b642fc24e1138351f4e545a68e",
+      "gameVersion": "Repentance+ v1.9.7.17.J460"
+    },
+    "nativeSeed": "[odsa] [INFO] - RNG Start Seed: Y0Q3 M6Z1 (2859657743) [New, 1]",
+    "floor": {
+      "nativeLevelInit": "[odsa] [INFO] - Level::Init m_Stage 1, m_StageType 0 Seed 3459981773",
+      "stage": 1,
+      "stageType": 0,
+      "startGridIndex": 84,
+      "rooms": [
+        {
+          "gridIndex": 46,
+          "safeGridIndex": 46,
+          "type": 5,
+          "variant": 2051,
+          "shape": 1,
+          "listIndex": 0,
+          "spawnSeed": 1620968640,
+          "awardSeed": 610877518
+        },
+        {
+          "gridIndex": 32,
+          "safeGridIndex": 32,
+          "type": 8,
+          "variant": 20,
+          "shape": 1,
+          "listIndex": 1,
+          "spawnSeed": 320444214,
+          "awardSeed": 4166687804
+        },
+        {
+          "gridIndex": 57,
+          "safeGridIndex": 57,
+          "type": 2,
+          "variant": 0,
+          "shape": 1,
+          "listIndex": 2,
+          "spawnSeed": 2225977056,
+          "awardSeed": 1725432547
+        },
+        {
+          "gridIndex": 85,
+          "safeGridIndex": 85,
+          "type": 4,
+          "variant": 15,
+          "shape": 1,
+          "listIndex": 3,
+          "spawnSeed": 2277881805,
+          "awardSeed": 3154635228
+        },
+        {
+          "gridIndex": 83,
+          "safeGridIndex": 83,
+          "type": 10,
+          "variant": 1,
+          "shape": 1,
+          "listIndex": 4,
+          "spawnSeed": 3878423582,
+          "awardSeed": 2906010584
+        },
+        {
+          "gridIndex": 70,
+          "safeGridIndex": 70,
+          "type": 7,
+          "variant": 5,
+          "shape": 1,
+          "listIndex": 5,
+          "spawnSeed": 2769475382,
+          "awardSeed": 2805247220
+        },
+        {
+          "gridIndex": 43,
+          "safeGridIndex": 43,
+          "type": 29,
+          "variant": 8,
+          "shape": 1,
+          "listIndex": 6,
+          "spawnSeed": 2037800792,
+          "awardSeed": 4072073289
+        },
+        {
+          "gridIndex": 84,
+          "safeGridIndex": 84,
+          "type": 1,
+          "variant": 2,
+          "shape": 1,
+          "listIndex": 7,
+          "spawnSeed": 822552070,
+          "awardSeed": 2659071121
+        },
+        {
+          "gridIndex": 71,
+          "safeGridIndex": 71,
+          "type": 1,
+          "variant": 1030,
+          "shape": 1,
+          "listIndex": 8,
+          "spawnSeed": 2490934751,
+          "awardSeed": 35768516
+        },
+        {
+          "gridIndex": 58,
+          "safeGridIndex": 58,
+          "type": 1,
+          "variant": 1126,
+          "shape": 1,
+          "listIndex": 9,
+          "spawnSeed": 3651352581,
+          "awardSeed": 171306110
+        },
+        {
+          "gridIndex": 45,
+          "safeGridIndex": 45,
+          "type": 1,
+          "variant": 236,
+          "shape": 1,
+          "listIndex": 10,
+          "spawnSeed": 1855307039,
+          "awardSeed": 3979301543
+        }
+      ]
+    },
+    "limits": [
+      "observed generated floor, no later route parity claimed",
+      "item pedestals require actual room visits; absent here"
+    ]
+  }
+]

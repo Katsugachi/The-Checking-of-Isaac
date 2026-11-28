@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
+import { NATIVE_PROFILE, PINNED_PORT_BUILD } from "../engine.mjs";
+import { PORT } from "./prepare-port.mjs";
 
 const [baselineFile, oracleFile] = process.argv.slice(2);
 if (!baselineFile || !oracleFile) throw new Error("Usage: node scripts/compare-held-out.mjs PRISTINE-REFERENCE.json NATIVE-RESTART.json");
@@ -8,15 +10,29 @@ const reference = await read(baselineFile);
 const oracle = await read(oracleFile);
 const outputs = oracle.kind === "isaac-observation-batch" ? oracle.recordings : [oracle];
 if (!Array.isArray(reference) || !Array.isArray(outputs)) throw new Error("Expected reference and oracle observation arrays.");
-const checks = [];
-for (const result of outputs) {
-  const { context, floors } = result;
-  const referenceMatches = reference.filter(sample => sample.context.startSeed === context.seed);
-  if (referenceMatches.length !== 1 || floors.length !== 1) {
-    checks.push({seed:context.seed, passed:false, reason:"Unique independent reference or oracle floor not found."});
+if (!reference.length || reference.length !== outputs.length) throw new Error("The reference and result must cover the same nonzero number of seeds.");
+const checks = [], seeds = new Set();
+for (const sample of reference) {
+  const seed = sample.context?.startSeed;
+  if (!seed || seeds.has(seed)) throw new Error("The reference seed list must contain no duplicates or empty seeds.");
+  seeds.add(seed);
+  const matches = outputs.filter(result => result.context?.seed === seed);
+  if (matches.length !== 1 || !Array.isArray(matches[0].floors) || matches[0].floors.length !== 1) {
+    checks.push({seed, passed:false, reason:"Unique oracle floor not found for the reference seed."});
     continue;
   }
-  const [observed] = floors, baseline = referenceMatches[0].floor;
+  const match = matches[0];
+  const [observed] = match.floors, baseline = sample.floor;
+  const correctContext = sample.context.character === "Isaac" && sample.context.difficulty === "Normal"
+    && sample.context.unlockProfile === "clean fresh file"
+    && sample.context.portBuild === "tboistable29@" + PORT.gitCommit
+    && match.kind === "isaac-observation" && match.schemaVersion === 1 && match.portBuild === PINNED_PORT_BUILD
+    && match.context.character === "0" && match.context.difficulty === "normal" && match.context.unlockProfile === NATIVE_PROFILE
+    && match.nativeRun?.seed === seed && match.nativeRun?.playerType === 0 && match.nativeRun?.difficulty === 0;
+  if (!correctContext) {
+    checks.push({seed, passed:false, reason:"The native and reference run contexts are not comparable."});
+    continue;
+  }
   const fields = [
     ["gridIndex","gridIndex"], ["safeGridIndex","safeGridIndex"], ["nativeType","type"],
     ["variant","variant"], ["shape","shape"], ["spawnSeed","spawnSeed"], ["awardSeed","awardSeed"],
@@ -34,6 +50,9 @@ for (const result of outputs) {
   }
   const left = new Map(baseline.rooms.map(room => [String(room.listIndex), room]));
   const right = new Map(observed.rooms.map(room => [String(room.id), room]));
+  if (left.size !== baseline.rooms.length || right.size !== observed.rooms.length) {
+    differences.push({field:"descriptor IDs", reason:"Duplicate descriptor IDs are invalid."});
+  }
   for (const roomId of [...new Set([...left.keys(), ...right.keys()])]) {
     if (!left.has(roomId) || !right.has(roomId)) {
       differences.push({roomId, field:"descriptor presence", expected:left.has(roomId), observed:right.has(roomId)});
@@ -45,7 +64,7 @@ for (const result of outputs) {
       if (actual == null || expected == null || actual !== expected) differences.push({roomId, field:key, expected, observed:actual});
     }
   }
-  checks.push({seed:context.seed, passed:!differences.length, descriptors:observed.rooms.length, differences,
+  checks.push({seed, passed:!differences.length, descriptors:observed.rooms.length, differences,
     scope:"Independent native first-floor descriptors only; no item, future floor, or natural-route claims."});
 }
 console.log(JSON.stringify(checks, null, 2));

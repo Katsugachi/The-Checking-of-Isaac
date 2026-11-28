@@ -48,7 +48,7 @@ node scripts/import-observation.mjs isaac-native-capture.log context.json \
 
 Attach `observation.json` in the workbench. A displayed floor is one the engine visited. Door links are limited to sampled rooms. An empty sample is not evidence that a pedestal could never appear. Debug transitions, if used, are not the natural route or a validation of ordinary RNG progression.
 
-See [generation constraints](docs/generation-constraints.md) for the factors that must match, why deal and item claims are conditional, and the independent acceptance procedure for Mother.
+See the [generation constraints](docs/generation-constraints.md) and [validation record](docs/validation.md) for conditions, the seed comparisons, and the separate assisted Mother smoke.
 
 ## Optional on-demand first-floor generator
 

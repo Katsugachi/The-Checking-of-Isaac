@@ -2,6 +2,7 @@
 import { createServer } from "node:http";
 import { once } from "node:events";
 import { readFile, writeFile, stat } from "node:fs/promises";
+import { join } from "node:path";
 import { createRequire } from "node:module";
 import { parseSeed } from "../isaac-seed.mjs";
 import { PINNED_PORT_BUILD, NATIVE_PROFILE, NATIVE_ACTIONS, predict } from "../engine.mjs";
@@ -75,9 +76,40 @@ async function loadOptions(page, base) {
   }, OPTIONS);
 }
 
+async function openConsole(page) {
+  // Slow headless animation can drop a single physical Backquote after restart.
+  // Retry only when the native state still says fully closed, and distinguish
+  // an unexpected nonempty command from a delivery delay.
+  await page.locator("canvas#canvas").focus();
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const before = await page.evaluate(consoleState);
+    if (before.state === 2) {
+      if (before.line !== "") throw new Error("Unexpected text in the native console.");
+      return;
+    }
+    if (before.state === 0) {
+      if (attempt % 2 === 0) await hold(page, "Backquote", 180);
+      else {
+        await page.evaluate(() => window.isaacInjectKey("grave", true));
+        try { await page.waitForTimeout(220); }
+        finally { await page.evaluate(() => window.isaacInjectKey("grave", false)); }
+      }
+    }
+    const end = Date.now() + 1800;
+    while (Date.now() < end) {
+      const current = await page.evaluate(consoleState);
+      if (current.state === 2) {
+        if (current.line !== "") throw new Error("Unexpected text in the native console.");
+        return;
+      }
+      await page.waitForTimeout(150);
+    }
+  }
+  throw new Error("The native console did not open after paced key retries.");
+}
+
 async function applySeed(page, seed) {
-  await hold(page, "Backquote", 170);
-  await until(page, consoleState, s => s.state === 2 && s.line === "", 12_000, "native console open and empty");
+  await openConsole(page);
   const command = `seed ${seed}`;
   for (const c of command) {
     const key = c === " " ? "Space" : /^\d$/.test(c) ? "Digit" + c
@@ -92,7 +124,7 @@ async function applySeed(page, seed) {
   // Wait for fresh engine acknowledgement; a previously selected seed is not a match.
   await page.waitForFunction(({ start, seed }) => window.isaacLog.slice(start)
     .some(line => line.includes("RNG Start Seed: " + seed + " ") && line.includes("[New,")),
-  { start, seed }, { timeout: 30_000 });
+  { start, seed }, { timeout: 30_000, polling: 100 });
   const state = await until(page, consoleState, s => [0, 2].includes(s.state), 12_000, "console state after native restart");
   if (state.state === 2) {
     if (state.line !== "") throw new Error("Unexpected native console text after restart.");
@@ -155,6 +187,10 @@ async function main() {
     }
     await until(page, gameState, s => s.stage === 1 && s.live, 60_000, "disposable normal Isaac run");
     const recordings = [];
+    // Optional operator-controlled checkpoint directory. Keep earlier completed
+    // native receipts even if a later browser transition times out.
+    const checkpoint = process.env.ISAAC_CHECKPOINT_DIR;
+    if (checkpoint && !(await stat(checkpoint)).isDirectory()) throw new Error("Checkpoint path is not a directory.");
     for (const parsed of seeds) {
       console.error(`Applying seed ${parsed.seed} in the native console.`);
       const since = await applySeed(page, parsed.seed);
@@ -162,7 +198,7 @@ async function main() {
         const delta = window.isaacLog.slice(since);
         return delta.some(line => line.includes("ISAAC_CHECK_V1 ") && line.includes('"event":"run"') && line.includes('"seed":"' + seed + '"'))
           && delta.some(line => line.includes("ISAAC_CHECK_V1 ") && line.includes('"event":"contents"'));
-      }, { since, seed: parsed.seed }, { timeout: 45_000 });
+      }, { since, seed: parsed.seed }, { timeout: 45_000, polling: 100 });
       const native = await page.evaluate(start => window.isaacLog.slice(start), since);
       const settings = {
         seed: parsed.seed, character: "0", difficulty: "normal", route: "unspecified",
@@ -175,6 +211,7 @@ async function main() {
         result.floors[0].rooms.filter(room => room.isStart).length !== 1) {
         throw new Error("Fresh native restart did not give one first-floor map with an identifiable start.");
       }
+      if (checkpoint) await writeFile(join(checkpoint, parsed.compact + ".json"), JSON.stringify(recording, null, 2) + "\n", { flag: "wx", mode: 0o600 });
       recordings.push(recording);
       console.log(`Observed ${result.floors[0].rooms.length} native room descriptors for ${parsed.seed}. Unvisited room items and future floors remain unknown.`);
     }

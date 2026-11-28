@@ -85,6 +85,7 @@ async function generate(request, response) {
     if (!response.destroyed) sendJson(response, 502, { error: 'The local WASM run did not produce a matching map. Check the server console.' });
   } finally {
     try { if (temp) await rm(temp, { force: true, recursive: true }); }
+    catch (error) { console.error('Temporary native capture cleanup failed:', error.message); }
     finally { if (ownsLock) pending = false; }
   }
 }
