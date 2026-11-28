@@ -299,10 +299,10 @@
         };
         pools.ctx.stage = f.stage;
         const order = f.rooms.slice().sort((a, b) => rank(a.type) - rank(b.type));
-        let bossRoom = null;
+        const bossRooms = [];
         for (const room of order) {
             if (room.type === RT.BOSS) {
-                if (!bossRoom) bossRoom = room;
+                bossRooms.push(room);
                 continue;
             }
             if (!room.seeds || room.row < 0) continue;
@@ -325,24 +325,32 @@
                     unentered, moreOptions: !!room.optionsLayout, choice });
             }
         }
-        if (bossRoom && bossRoom.seeds && !NO_REWARD_STAGES.includes(f.stage) && f.stage <= LAST_REWARD_STAGE) {
-            const rec = spawn.roomRecord(data.items, bossRoom.stage, bossRoom.row);
-            const bossId = f.boss.id < 0 ? bossRoom.subtype : f.boss.id;
-            if (rec) {
+        if (bossRooms.length && !NO_REWARD_STAGES.includes(f.stage) && f.stage <= LAST_REWARD_STAGE) {
+            f.rewards = [];
+            for (const bossRoom of bossRooms) {
+                if (!bossRoom.seeds) continue;
+                const rec = spawn.roomRecord(data.items, bossRoom.stage, bossRoom.row);
+                const extra = (f.extraBosses || []).find(b => b.room === bossRoom.id);
+                const bossId = extra ? extra.id : (f.boss.id < 0 ? bossRoom.subtype : f.boss.id);
+                if (!rec) continue;
                 const bossRec = Object.assign({}, rec, { bossId });
-                f.reward = spawn.bossReward(pools, bossRec, bossRoom.seeds.spawn, { owns: env.owns });
-                if (R && n && f.reward && f.reward.item) {
-                    const peds = R.bossPedestals(f.reward);
+                const reward = spawn.bossReward(pools, bossRec, bossRoom.seeds.spawn, { owns: env.owns });
+                reward.bossId = bossId;
+                reward.room = bossRoom.id;
+                if (R && n && reward && reward.item) {
+                    const peds = R.bossPedestals(reward);
                     const res = R.rerollChains(pools, peds, bossRec, n, {});
                     const eternal = eternalChains(R, pools, peds, bossRec, n, res);
-                    f.reward.rerolls = res.chains[0].map(stepOf);
-                    f.reward.eternalRerolls = eternal[0].map(stepOf);
+                    reward.rerolls = res.chains[0].map(stepOf);
+                    reward.eternalRerolls = eternal[0].map(stepOf);
                     // There's Options: the second pedestal (pedestal k + 1 of the reroll)
-                    f.reward.options.forEach((o, k) => {
+                    reward.options.forEach((o, k) => {
                         o.rerolls = res.chains[k + 1].map(stepOf);
                         o.eternalRerolls = eternal[k + 1].map(stepOf);
                     });
                 }
+                f.rewards.push(reward);
+                if (!f.reward) f.reward = reward;
             }
         }
     }
