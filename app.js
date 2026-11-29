@@ -77,7 +77,10 @@
   }
   function pct(x) { return `${(Math.max(0, Math.min(1, x)) * 100).toFixed(1).replace(/\.0$/, '')}%`; }
   function hex(n) { return '0x' + (n >>> 0).toString(16).toUpperCase().padStart(8, '0'); }
-  function roomType(type) { return ROOM_TYPES[type] || ROOM_TYPES[1]; }
+  function roomType(type, subtype) {
+    if (type === 11 && subtype === 1) return { ...ROOM_TYPES[11], name: 'Boss Challenge Room' };
+    return ROOM_TYPES[type] || ROOM_TYPES[1];
+  }
   function itemName(id) {
     if (!id) return 'No collectible';
     return (data.itemsData.names && data.itemsData.names[id]) || `Collectible ${id}`;
@@ -510,18 +513,21 @@
       }
       const x = i % 13;
       const y = Math.floor(i / 13);
-      const rt = roomType(room.type);
+      const rt = roomType(room.type, room.subtype);
       const isStart = startRoom && room.id === startRoom.id;
       const cell = h('div', `map-cell ${isStart ? 'start' : ''} ${rt.hidden ? 'secret' : ''} ${room.skipped ? 'skipped' : ''}`);
       cell.title = `${rt.name}${isStart ? ' · start' : ''}`;
-      if (room.x === x && room.y === y) {
+      const tileX = room.x + (room.shape === TSA.geo.SHAPE.LTL ? 1 : 0);
+      if (tileX === x && room.y === y) {
         const frame = roomTileFrame(room.shape, isStart ? 'current' : 'unvisited');
         const tile = h('div', 'map-tile');
+        tile.style.left = `${(room.x - tileX) * 36}px`;
         tile.style.width = `${frame[2]}px`;
         tile.style.height = `${frame[3]}px`;
         tile.style.backgroundPosition = `-${frame[0] * 2}px -${frame[1] * 2}px`;
-        if (ICON_BY_ROOM[room.type] && data.minimapIcons[ICON_BY_ROOM[room.type]]) {
-          const crop = data.minimapIcons[ICON_BY_ROOM[room.type]];
+        const iconName = room.type === 11 && room.subtype === 1 ? 'IconBossAmbushRoom' : ICON_BY_ROOM[room.type];
+        if (data.minimapIcons[iconName]) {
+          const crop = data.minimapIcons[iconName];
           const icon = h('div', 'map-icon');
           const bx = crop[4] === undefined ? 0 : crop[4];
           const by = crop[5] === undefined ? 0 : crop[5];
@@ -593,7 +599,7 @@
     if (p.variant === 10) return ['Pickup', 'Red heart', 'Half red heart', 'Soul heart', 'Eternal heart', 'Double red heart'][p.subtype] || `Heart ${p.subtype}`;
     if (p.variant === 20) return ['Pickup', 'Penny', 'Nickel', 'Dime'][p.subtype] || `Coin ${p.subtype}`;
     if (p.variant === 30) return p.subtype === 2 ? 'Key ring' : 'Key';
-    if (p.variant === 40) return p.subtype === 4 ? 'Double bomb' : 'Bomb';
+    if (p.variant === 40) return ({ 1: 'Bomb', 2: 'Double bomb', 3: 'Troll bomb', 4: 'Golden bomb', 5: 'Mega troll bomb' })[p.subtype] || `Bomb ${p.subtype}`;
     if (p.variant === 69) return 'Grab bag';
     if (p.variant === 70) return 'Pill';
     if (p.variant === 90) return 'Battery';
@@ -698,7 +704,7 @@
       return box;
     }
     for (const group of groups) {
-      box.appendChild(h('div', 'muted', roomType(group.type).name));
+      box.appendChild(h('div', 'muted', roomType(group.type, f.rooms.find(room => room.id === group.room)?.subtype).name));
       box.appendChild(itemRows(group.pickups));
     }
     return box;
