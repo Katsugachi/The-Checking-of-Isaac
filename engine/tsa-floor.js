@@ -38,7 +38,7 @@
         PLANETARIUM: 406, FORGOTTEN: 390, STRANGE_DOOR: 635,
     };
     const ITEM = { BLACK_CANDLE: 260, VOODOO_HEAD: 599, LUNA: 589, KNIFE_PIECE_1: 626, CRYSTAL_BALL: 158, MAGIC_8_BALL: 194, SAUSAGE: 669 };
-    const FLAG = { DEVIL_VISITED: 6, BOOK_PICKED_UP: 8, ULTRA_PRIDE: 32 };
+    const FLAG = { DEVIL_VISITED: 6, BOOK_PICKED_UP: 8, GREED: 15, SUPER_GREED: 16, ULTRA_PRIDE: 32 };
     const SIN_FLAGS = [[9, 2, 9], [10, 3, 10], [11, 1, 8], [12, 0, 7], [13, 5, 12], [14, 6, 13]];   // flag, normal, super
     const ULTRA_PRIDE_SUBTYPE = 14;
     const SIN_FLAG_BY_SUBTYPE = { 2: 9, 9: 9, 3: 10, 10: 10, 1: 11, 8: 11, 0: 12, 7: 12, 5: 13, 12: 13, 6: 14, 13: 14, 14: 32 };
@@ -245,6 +245,8 @@
         const configs = run.roomConfig;
         const abs = stage + (isAlt(type) ? 1 : 0);
         const assigned = new Map();
+        let shopRoom = null;
+        let secretRoom = null;
         const assign = (id, e, seed, why) => {
             const r = g.rooms[id];
             r.type = e.type;
@@ -357,6 +359,7 @@
             const id = e ? g.takeEndRoom(e) : -1;
             if (id < 0) return fail(ctx, 8);
             assign(id, e, seed);
+            shopRoom = g.rooms[id];
         }
 
         /* --------------------------------------------- §3.5 Treasure ---------------------------------------------- */
@@ -568,7 +571,10 @@
             for (let i = 0; i < n; i++) {
                 const e = selS({ seed: s, stage: rcs, type: RT.SECRET }, SPECIAL_STAGE);
                 const id = g.placeSecret(forbiddenAround(g, assigned, stage === 11));
-                if (id >= 0 && e) assign(id, e, s);
+                if (id >= 0 && e) {
+                    assign(id, e, s);
+                    secretRoom = g.rooms[id];
+                }
                 s = step(s, SECRET_NEXT_SHIFT);
             }
         }
@@ -647,11 +653,33 @@
         }
 
         /* ------------------------------ §3.14 Greed mini-boss flags: two fixed draws ------------------------------ */
-        L.next();
-        L.next();
+        // J460 0x73d1d6: the secret-room roll precedes the shop roll. A placed
+        // sin blocks both. The forecast assumes no donations, donation-machine
+        // explosions or shopkeeper kills on the preceding floor.
+        const chance = f32(f32(p.coins >= 20 ? 1.05 : 1) * f32(1 / 3));
+        const secretRoll = L.next();
+        const shopRoll = L.next();
+        const eligible = !g.rooms.some(r => r.why === 'miniboss') &&
+            !(run.flags.has(FLAG.GREED) && run.flags.has(FLAG.SUPER_GREED));
+        const secretFight = eligible && secretRoom && stage > 4 && unitFromState(secretRoll) < chance;
+        const shopFight = eligible && shopRoom && stage > 3 && unitFromState(shopRoll) < chance &&
+            (!secretFight || step(secretRoll, DESCRIPTOR_SHIFT) % 1000 === 0);
 
-        /* ------------------------------------------ §4.3 Off-grid rooms ------------------------------------------- */
         result.offGrid = offGrid(ctx, rcs);
+        // On entry (0x73e495) the map keeps its original descriptor. Resolve the
+        // encounter in the analyser's visit order: secret room before shop.
+        const enterGreedRoom = room => {
+            const superGreed = run.flags.has(FLAG.GREED);
+            const layout = sel({ seed: step(room.seeds.spawn, 1), stage: SPECIAL_STAGE, type: RT.MINIBOSS,
+                shape: room.shape, doors: room.config.doors, minDifficulty: 1, maxDifficulty: 1, subtype: superGreed ? 11 : 4 });
+            run.flags.add(superGreed ? FLAG.SUPER_GREED : FLAG.GREED);
+            if (layout) {
+                room.greedLayout = { stage: layout.stage, row: layout.index, type: layout.type,
+                    variant: layout.variant, subtype: layout.subtype };
+            }
+        };
+        if (secretFight) enterGreedRoom(secretRoom);
+        if (shopFight) enterGreedRoom(shopRoom);
         return result;
     }
 

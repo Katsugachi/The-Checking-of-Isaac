@@ -278,9 +278,9 @@
         return r.roomConfig.select(Object.assign({ stage: f.rcs }, q)) || r.roomConfig.select(Object.assign({ stage: fl.SPECIAL_STAGE }, q));
     }
 
-    /* the layout a room is set up with: its own, or the one More Options swapped in */
+    /* The active layout on room entry, including Greed and More Options replacements. */
     function layoutOf(room) {
-        return room.optionsLayout || room;
+        return room.greedLayout || room.optionsLayout || room;
     }
 
     /* R: TSA.reroll or null; n: D6 uses to look ahead. A die rerolls every pedestal of the room together, on a copy of
@@ -312,16 +312,17 @@
             }
             const at = layoutOf(room);
             const rec = spawn.roomRecord(data.items, at.stage, at.row);
-            if (!rec) continue;
+            if (!rec && !room.greedLayout) continue;
             // A room left out spawns nothing in the live run: forecast its contents from a copy of the pools.
             const unentered = room.skipped || (room.type === RT.PLANETARIUM && env.run && !env.run.s.enterPlanetariums);
             const roomPools = unentered ? pools.clone() : pools;
-            const pickups = spawn.roomPickups(roomPools, rec, room.seeds.spawn, {});
+            const pickups = rec ? spawn.roomPickups(roomPools, rec, room.seeds.spawn, {}) : [];
             addRerolls(pickups, rec, roomPools);
-            if (pickups.length) {
+            if (pickups.length || room.greedLayout) {
                 // choice: an "options" Treasure Room (layout subtype 1 or 3) – only one of its items can be taken
                 const choice = room.type === RT.TREASURE && (at.subtype === OPTIONS_SUBTYPE[0] || at.subtype === OPTIONS_SUBTYPE[2]);
-                f.items.push({ room: room.id, type: room.type, pickups, shop: pickups.shop || null, skipped: !!room.skipped,
+                const encounter = room.greedLayout && (at.subtype === 11 ? 'Super Greed' : 'Greed');
+                f.items.push({ room: room.id, type: room.type, encounter, pickups, shop: pickups.shop || null, skipped: !!room.skipped,
                     unentered, moreOptions: !!room.optionsLayout, choice });
             }
         }
@@ -379,7 +380,7 @@
             for (const sl of slots) if (sl.pickup) layout.push(sl.pickup);
             let reward = null;
             if (A.roomHasFight(data.pickups, at.stage, at.row, room.seeds.spawn)) {
-                const target = { type: room.type, variant: at.variant, subtype: at.subtype, gridIndex: room.index };
+                const target = { type: at.type ?? room.type, variant: at.variant, subtype: at.subtype, gridIndex: room.index };
                 reward = A.clearReward(scratch, target, room.seeds, ctx);
             }
             const machines = slots.filter(sl => !sl.pickup);

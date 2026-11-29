@@ -277,6 +277,7 @@
             id: r.id, x: r.x, y: r.y, index: geo.index(r.x, r.y), shape: r.shape, doors: r.doors, type: r.type,
             variant: r.variant, subtype: r.subtype, redDoors: r.redDoors || null, distance: r.distance,
             stage: r.config ? r.config.stage : -1, row: r.config ? r.config.index : -1,
+            greedLayout: r.greedLayout || null,
             seeds: r.seeds || null, why: r.why || '',
         };
     }

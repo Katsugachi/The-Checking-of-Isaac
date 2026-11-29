@@ -371,6 +371,7 @@
       ['dependent', `${c.enterTreasureRooms ? 'enter' : 'skip'} treasure rooms, ${c.enterPlanetariums ? 'enter' : 'skip'} planetariums`],
       ['dependent', `${c.devilVisited ? 'devil visited' : 'no devil visit'}, ${c.bookPickedUp ? 'book touched' : 'no book touch'}`],
       ['dependent', c.pickups.length ? `${c.pickups.length} pickup constraint${c.pickups.length === 1 ? '' : 's'}` : 'no extra pickups'],
+      ['dependent', 'Greed assumes secret rooms and shops are entered, with no donations, donation machine explosions, or shopkeeper kills'],
       ['branch', 'devil and angel contents are separate branches'],
     ];
     const ul = clear($('constraint-ledger'));
@@ -692,7 +693,10 @@
       box.appendChild(h('div', 'muted', 'None'));
       return box;
     }
-    for (const group of groups) box.appendChild(itemRows(group.pickups, { includeSupplies: true, empty: 'None' }));
+    for (const group of groups) {
+      if (group.encounter) box.appendChild(h('div', '', group.encounter));
+      else box.appendChild(itemRows(group.pickups, { includeSupplies: true, empty: 'None' }));
+    }
     return box;
   }
 
@@ -705,7 +709,8 @@
     }
     for (const group of groups) {
       box.appendChild(h('div', 'muted', roomType(group.type, f.rooms.find(room => room.id === group.room)?.subtype).name));
-      box.appendChild(itemRows(group.pickups));
+      if (group.encounter) box.appendChild(h('div', '', group.encounter));
+      else box.appendChild(itemRows(group.pickups));
     }
     return box;
   }

@@ -107,3 +107,26 @@ test('Lazarus Hard Caves II matches the observed 4GBJ YWQZ room footprints and c
   const group = floor.items.find(g => g.room === challenge.id);
   assert.deepEqual(group.pickups.map(p => p.item), [438]);
 });
+
+test('4GBJ YWQZ shop stock and Greed encounters match six J460 floor visits', () => {
+  const { floors } = analyze('4GBJYWQZ', { character: 8, hard: true, unlocks: 'none' });
+  // Entered each shop and secret room as Lazarus with no purchases or donations.
+  // The checker forecasts the supply category for random pills and cards.
+  const shops = floors.slice(0, 6).map(f => {
+    const shop = f.items.find(group => group.type === 2);
+    return shop.pickups.map(p => [p.variant, p.item || 0, p.price]);
+  });
+  assert.deepEqual(shops, [
+    [[70, 0, 5], [100, 21, 15]],
+    [[10, 0, 3], [100, 604, 10]],
+    [[10, 0, 5], [100, 203, 15]],
+    [],
+    [[100, 248, 15], [90, 0, 5]],
+    [[100, 64, 15], [300, 0, 5]],
+  ]);
+  const encounters = floors.slice(0, 6).flatMap(f => f.items.filter(group => group.encounter).map(group => {
+    const room = f.rooms.find(r => r.id === group.room);
+    return [f.stage, room.index, room.type, group.encounter, room.greedLayout.variant];
+  }));
+  assert.deepEqual(encounters, [[4, 164, 2, 'Greed', 2043], [5, 109, 7, 'Super Greed', 2140]]);
+});
