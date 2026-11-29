@@ -82,3 +82,51 @@ test('pickup constraints are carried as deterministic run state', () => {
   });
   assert.deepEqual(settings.pickups, [{ item: 599, floor: 2 }, { item: 414, floor: 1 }]);
 });
+
+test('fresh Basement I matches the J460 WASM game log for 34F4 QZ2Q', () => {
+  const floor = analyze('34F4QZ2Q', { unlocks: 'none' }).floors[0];
+  assert.equal(floor.name, 'Basement I');
+  assert.equal(floor.stageSeed, 3817950138);
+  assert.deepEqual(floor.topology, { placed: 9, loops: 5, large: [8] });
+  const start = floor.rooms.find(room => room.index === 84);
+  assert.deepEqual([start.type, start.variant, start.seeds.spawn], [1, 2, 2887922273]);
+});
+
+test('Lazarus Hard Caves II matches the observed 4GBJ YWQZ room footprints and challenge pedestal', () => {
+  const floor = analyze('4GBJYWQZ', { character: 8, hard: true, unlocks: 'none' }).floors[3];
+  assert.equal(floor.name, 'Caves II');
+  assert.equal(floor.stageSeed, 1857487224);
+  const footprints = floor.rooms.map(r => [r.index, r.shape]).sort((a, b) => a[0] - b[0]);
+  assert.deepEqual(footprints, [
+    [47, 1], [59, 9], [71, 1], [84, 1], [85, 1], [86, 1], [87, 1], [88, 1], [89, 1],
+    [97, 1], [99, 1], [112, 1], [113, 1], [125, 1], [127, 1], [133, 1], [134, 6],
+    [136, 1], [137, 12], [139, 1], [147, 12], [151, 1], [159, 1], [163, 1], [164, 1],
+  ]);
+  const challenge = floor.rooms.find(r => r.index === 89);
+  assert.deepEqual([challenge.type, challenge.variant, challenge.subtype], [11, 20, 1]);
+  const group = floor.items.find(g => g.room === challenge.id);
+  assert.deepEqual(group.pickups.map(p => p.item), [438]);
+});
+
+test('4GBJ YWQZ shop stock and Greed encounters match six J460 floor visits', () => {
+  const { floors } = analyze('4GBJYWQZ', { character: 8, hard: true, unlocks: 'none' });
+  // Entered each shop and secret room as Lazarus with no purchases or donations.
+  // The checker forecasts the supply category for random pills and cards.
+  const shops = floors.slice(0, 6).map(f => {
+    const shop = f.items.find(group => group.type === 2);
+    return shop.pickups.map(p => [p.variant, p.item || 0, p.price]);
+  });
+  assert.deepEqual(shops, [
+    [[70, 0, 5], [100, 21, 15]],
+    [[10, 0, 3], [100, 604, 10]],
+    [[10, 0, 5], [100, 203, 15]],
+    [],
+    [[100, 248, 15], [90, 0, 5]],
+    [[100, 64, 15], [300, 0, 5]],
+  ]);
+  const encounters = floors.slice(0, 6).flatMap(f => f.items.filter(group => group.encounter).map(group => {
+    const room = f.rooms.find(r => r.id === group.room);
+    return [f.stage, room.index, room.type, group.encounter, room.greedLayout.variant];
+  }));
+  assert.deepEqual(encounters, [[4, 164, 2, 'Greed', 2043], [5, 109, 7, 'Super Greed', 2140]]);
+});
