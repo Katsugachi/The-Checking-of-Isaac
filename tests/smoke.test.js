@@ -91,3 +91,19 @@ test('fresh Basement I matches the J460 WASM game log for 34F4 QZ2Q', () => {
   const start = floor.rooms.find(room => room.index === 84);
   assert.deepEqual([start.type, start.variant, start.seeds.spawn], [1, 2, 2887922273]);
 });
+
+test('Lazarus Hard Caves II matches the observed 4GBJ YWQZ room footprints and challenge pedestal', () => {
+  const floor = analyze('4GBJYWQZ', { character: 8, hard: true, unlocks: 'none' }).floors[3];
+  assert.equal(floor.name, 'Caves II');
+  assert.equal(floor.stageSeed, 1857487224);
+  const footprints = floor.rooms.map(r => [r.index, r.shape]).sort((a, b) => a[0] - b[0]);
+  assert.deepEqual(footprints, [
+    [47, 1], [59, 9], [71, 1], [84, 1], [85, 1], [86, 1], [87, 1], [88, 1], [89, 1],
+    [97, 1], [99, 1], [112, 1], [113, 1], [125, 1], [127, 1], [133, 1], [134, 6],
+    [136, 1], [137, 12], [139, 1], [147, 12], [151, 1], [159, 1], [163, 1], [164, 1],
+  ]);
+  const challenge = floor.rooms.find(r => r.index === 89);
+  assert.deepEqual([challenge.type, challenge.variant, challenge.subtype], [11, 20, 1]);
+  const group = floor.items.find(g => g.room === challenge.id);
+  assert.deepEqual(group.pickups.map(p => p.item), [438]);
+});
