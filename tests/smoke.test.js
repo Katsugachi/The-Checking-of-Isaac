@@ -82,3 +82,12 @@ test('pickup constraints are carried as deterministic run state', () => {
   });
   assert.deepEqual(settings.pickups, [{ item: 599, floor: 2 }, { item: 414, floor: 1 }]);
 });
+
+test('fresh Basement I matches the J460 WASM game log for 34F4 QZ2Q', () => {
+  const floor = analyze('34F4QZ2Q', { unlocks: 'none' }).floors[0];
+  assert.equal(floor.name, 'Basement I');
+  assert.equal(floor.stageSeed, 3817950138);
+  assert.deepEqual(floor.topology, { placed: 9, loops: 5, large: [8] });
+  const start = floor.rooms.find(room => room.index === 84);
+  assert.deepEqual([start.type, start.variant, start.seeds.spawn], [1, 2, 2887922273]);
+});
