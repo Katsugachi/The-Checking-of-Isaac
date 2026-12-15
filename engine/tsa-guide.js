@@ -467,7 +467,7 @@
                 }
             }
             if (settings.greed) {
-                const battery = supplies.find(p => p.variant === 90);
+                const battery = f.items.find(g => g.stock)?.stock.find(p => p.variant === 90 && p.price > 0);
                 const diamonds = supplies.find(p => p.variant === 300 && p.subtype === 24);
                 if (!coinLoop && battery && diamonds && held.has(286)) {
                     advice.push('Pick up 2 of Diamonds. Once your balance exceeds twice the recharge cost, copy it with Blank Card, buy batteries to recharge and repeat. Spend before reaching the coin cap.');

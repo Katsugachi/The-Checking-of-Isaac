@@ -426,3 +426,13 @@ test('a held active does not hide a useful passive in the same shop', () => {
   const guide = TSA.guide.evaluate(run, settings, data, String);
   assert.match(guide.steps[0].advice.join(' '), /Save 7¢ for Torn Photo/);
 });
+
+test('a loose battery cannot power a repeatable Greed shop break', () => {
+  const settings = { greed: true, pickups: [{ item: 166, floor: 1 }] };
+  const run = analyze('B911 XYWA', settings);
+  run.floors.length = 1;
+  run.floors[0].items.find(g => g.stock).stock = [];
+  run.floors[0].rooms[0].contents.pickups.push({ variant: 90, subtype: 1 });
+  const guide = TSA.guide.evaluate(run, settings, data, String);
+  assert.doesNotMatch(guide.steps[0].advice.join(' '), /Use D20/);
+});
