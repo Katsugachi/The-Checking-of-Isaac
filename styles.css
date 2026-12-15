@@ -193,6 +193,7 @@ summary { cursor: pointer; color: var(--accent); }
 .inspector-bar select, .stock-controls select { max-width: 100%; flex: 1 1 auto; min-width: 0; }
 .layout { display: block; margin: 9px auto; max-width: 100%; max-height: 256px; background: #100e0d; }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.hazards { color: #ff806c; }
 .greed-stock { grid-column: 1 / -1; }
 .stock-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 4px 10px; }
 .stock-list .item-row { min-height: 32px; }

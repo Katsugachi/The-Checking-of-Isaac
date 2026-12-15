@@ -483,8 +483,10 @@
   }
 
   function drawLayout(panel, room, wave) {
-    const { enemies, obstacles, pickups } = room.contents;
-    const mobs = wave ? wave.contents.enemies : enemies;
+    const mobs = wave ? wave.contents.enemies : room.contents.enemies;
+    const obstacles = room.contents.obstacles.concat(wave?.contents.obstacles || []);
+    const pickups = room.contents.pickups.concat(wave?.contents.pickups || []);
+    const isHazard = p => p.variant === 40 && [3, 5].includes(p.subtype);
     const groups = [...new Set(mobs.map(e => e.name))];
     const [width, height] = TSA.geo.DIMENSIONS[room.shape];
     const cols = width * 13;
@@ -513,7 +515,7 @@
       const colour = type === 3000 ? '#090807' : type === 33 ? '#ec803c' : '#715e4f';
       square(x, y, colour, type === 3000 ? 0 : 0.09);
     }
-    for (const p of pickups) square(p.x, p.y, '#d0aa55', 0.25);
+    for (const p of pickups) square(p.x, p.y, isHazard(p) ? '#ff674e' : '#d0aa55', 0.2);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.font = 'bold 0.64px sans-serif';
@@ -534,7 +536,10 @@
       legend.appendChild(label);
     }
     if (!groups.length) legend.appendChild(h('span', 'muted', 'No enemy spawns'));
-    if (pickups.length) legend.appendChild(h('span', 'gold', 'Pickups ×' + pickups.length));
+    const hazards = pickups.filter(isHazard);
+    if (hazards.length) legend.appendChild(h('span', 'hazards', 'Troll bombs ×' + hazards.length));
+    const safe = pickups.length - hazards.length;
+    if (safe) legend.appendChild(h('span', 'gold', 'Pickups ×' + safe));
     panel.appendChild(legend);
   }
 
