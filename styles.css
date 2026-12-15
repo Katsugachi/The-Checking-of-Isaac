@@ -212,9 +212,9 @@ button:disabled { opacity: .5; cursor: default; }
 @media (max-width: 900px) {
   .topbar { align-items: flex-start; flex-direction: column; gap: 8px; }
   #controls { width: 100%; flex-wrap: wrap; }
-  #advanced { margin-left: 0; }
+  #advanced { position: static; margin-left: 0; }
   .floor-card { scroll-margin-top: 145px; }
-  .advanced-grid { position: fixed; top: 12px; left: 14px; right: 14px; width: auto; max-height: calc(100vh - 24px); overflow: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .advanced-grid { top: 100%; left: 14px; right: 14px; width: auto; max-height: calc(100dvh - 100% - 12px); overflow: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 600px) {
