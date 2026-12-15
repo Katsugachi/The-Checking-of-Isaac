@@ -71,12 +71,13 @@
         const stageSeed = r.slotSeed(n);
         const level = new rng.IsaacRNG(stageSeed, fl.LEVEL_SHIFT);
         level.skip(2);
+        const { curse, curseRate } = fl.rollCurse(n, level, r._player({ n }));
         const rooms = arenaMap(level.next(), n);
         const type = n <= 4 ? r.chapterType(n, n - 1) : 0;
         const rcs = [0, 1, 4, 7, 10, 14, 24, 25][n] + type;
         const stage = 'g' + rcs;
         const final = n > ARENA_STAGES;
-        const map = { n, stage: n, rcs, stageSeed, lane: 'greed', greed: true, greedier: r.s.greedier,
+        const map = { n, stage: n, rcs, stageSeed, curse, curseRate, lane: 'greed', greed: true, greedier: r.s.greedier,
             name: n <= 4 ? run.stageName(2 * n - 1, type, false).replace(/ I$/, '')
                 : ['Sheol', 'The Shop', 'Ultra Greed'][n - 5],
             items: [], waves: [], boss: final ? { id: 62 } : null };
@@ -104,6 +105,7 @@
             return rec;
         });
         if (!final) map.waves = waves(level, config, stage, data, r.s);
+        r.floors.push(map);
         return map;
     }
 

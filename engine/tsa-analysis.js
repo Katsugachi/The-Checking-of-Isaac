@@ -216,7 +216,10 @@
                 if (f.stage === WOMB_I && route.length > n + 1) route[n + 1] = SKIP;
             }
             f.items = [];
-            if (s.greed && pools) T.greed.visit(f, pools, data.layouts, supply, s);
+            if (s.greed && pools) {
+                T.greed.visit(f, pools, data.layouts, supply, s);
+                for (const item of supply.held) r.held.add(item);
+            }
             else if (pools) visitItemRooms(f, pools, data, o.rerolls ? rerollModule() : null, o.rerolls | 0, { owns, run: r });
             if (supply && !s.greed) T.layouts.populate(f, data.layouts, supply);
             if (o.deals && !s.greed) f.deals = dealsOf(r, f, pools, s, owns);

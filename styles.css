@@ -106,6 +106,8 @@ main { width: 100%; margin: 0; padding: 12px 14px 32px; }
 .floor-nav { display: flex; flex-wrap: wrap; gap: 3px; margin-bottom: 12px; }
 .floor-nav button { min-width: 34px; padding: 4px 6px; font-size: 12px; color: var(--muted); }
 .floor-nav button.active { color: var(--accent); border-color: var(--accent); }
+#curses:not(:empty) { margin: 0 0 10px; padding: 7px 10px; background: #261924; border-left: 3px solid #d08bba; }
+#curses, .floor-nav button.cursed, .floor-heading .cursed { color: #f1afda; font-size: 13px; }
 
 .floor-list { display: grid; gap: 10px; }
 .floor-card {
@@ -118,7 +120,7 @@ main { width: 100%; margin: 0; padding: 12px 14px 32px; }
   background: var(--panel);
 }
 .floor-card.current { outline: 1px solid var(--accent); }
-.floor-heading { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.floor-heading { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; }
 .floor-heading h2 { margin: 0; font-size: 16px;  font-weight: 600; }
 .floor-heading span { color: var(--muted); font-size: 12px; }
 

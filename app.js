@@ -97,7 +97,8 @@
     return (data.itemsData.poolNames && data.itemsData.poolNames[id]) || (id >= 0 ? `pool ${id}` : 'fixed');
   }
   function curseNames(mask) {
-    return CURSES.filter(([bit]) => mask & bit).map(([, name]) => name);
+    return CURSES.filter(([bit]) => mask & bit).map(([bit, name]) =>
+      bit === 1 ? 'Curse of Darkness' : 'Curse of the ' + name);
   }
 
   async function loadData() {
@@ -319,6 +320,7 @@
     $('run-title').textContent = label;
     $('run-subtitle').textContent = 'Generation withheld until the invalid constraint is corrected.';
     clear($('floor-nav'));
+    clear($('curses'));
     clear($('eden-panel'));
     $('eden-panel').hidden = true;
     clear($('floors'));
@@ -422,6 +424,8 @@
     const xlCount = result.floors.filter(f => f.xl).length;
     $('run-subtitle').textContent = `${characterName(c.character)} · ${$('hard').selectedOptions[0].textContent} · ${c.unlocks === 'all' ? 'all unlocks' : c.unlocks === 'save' ? 'save unlocks' : 'fresh unlocks'}${xlCount ? ` · ${xlCount} XL` : ''}`;
     renderGuide(c, result);
+    const curses = result.floors.flatMap(f => curseNames(f.curse).map(name => f.name + ' — ' + name));
+    $('curses').textContent = curses.join(' · ');
     renderFloorNav(result);
     renderEden(c, result);
     const list = clear($('floors'));
@@ -437,6 +441,10 @@
     for (const f of result.floors) {
       const b = h('button', '', shortFloorName(f.name));
       b.type = 'button';
+      if (f.curse) {
+        b.classList.add('cursed');
+        b.title = curseNames(f.curse).join(', ');
+      }
       b.addEventListener('click', () => {
         document.querySelectorAll('.floor-card.current').forEach(x => x.classList.remove('current'));
         nav.querySelectorAll('button').forEach(x => x.classList.remove('active'));
@@ -620,7 +628,7 @@
     heading.appendChild(h('h2', '', f.name));
     const bits = [`${f.rooms.length} rooms`];
     if (f.xl) bits.push('XL');
-    for (const curse of curseNames(f.curse)) bits.push(curse);
+    if (f.curse) heading.appendChild(h('strong', 'cursed', curseNames(f.curse).join(', ')));
     heading.appendChild(h('span', '', bits.join(' · ')));
     card.appendChild(heading);
 

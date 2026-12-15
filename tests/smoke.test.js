@@ -277,3 +277,28 @@ test('Downpour 444 joins the fissure to its neighbouring pit tiles', () => {
   assert.deepEqual(tiles.get('260,26'), frames['pit31.15']); // fissure at (10, 1)
   assert.deepEqual(tiles.get('234,26'), frames['pit31.14']); // connected from the left
 });
+
+test('solo B911 9626 matches the six J460 Greed shops after machine initialization', () => {
+  const expected = [
+    [[7, 1, 10], [22, 1, 4], [24, 1, 5]], [[16, 1, 10], [23, 1, 5]], [],
+    [[12, 1, 10]], [[9, 1, 10], [23, 1, 7]], [[13, 1, 10]],
+  ];
+  for (const greedier of [false, true]) {
+    const { floors } = analyze('B911 9626', { greed: true, greedier, unlocks: 'none' });
+    assert.deepEqual(floors.slice(0, 6).map(f => f.rooms.find(r => r.type === 2).contents.obstacles
+      .filter(p => p.type === 6).map(p => [p.x, p.y, p.variant])), expected);
+  }
+});
+
+test('Greed curse rolls respect difficulty and immunity without advancing the wave stream', () => {
+  const greed = analyze('3JY1 6FLR', { greed: true });
+  const harder = analyze('3JY1 6FLR', { greedier: true });
+  assert.deepEqual(greed.floors.map(f => f.curse), [0, 0, 0, 0, 0, 1, 0]);
+  assert.deepEqual(harder.floors.map(f => f.curse), [0, 0, 0, 0, 1, 0, 8]);
+  for (const opts of [{ noCurses: true }, { pickups: [{ floor: 4, item: 260 }] }]) {
+    const cleared = analyze('3JY1 6FLR', { greedier: true, ...opts });
+    assert.ok(cleared.floors.every(f => !f.curse));
+    assert.deepEqual(cleared.floors.map(f => f.waves), harder.floors.map(f => f.waves));
+    assert.deepEqual(stock(cleared.floors), stock(harder.floors));
+  }
+});
