@@ -71,12 +71,13 @@
         const stageSeed = r.slotSeed(n);
         const level = new rng.IsaacRNG(stageSeed, fl.LEVEL_SHIFT);
         level.skip(2);
+        const { curse, curseRate } = fl.rollCurse(n, level, r._player({ n }));
         const rooms = arenaMap(level.next(), n);
         const type = n <= 4 ? r.chapterType(n, n - 1) : 0;
         const rcs = [0, 1, 4, 7, 10, 14, 24, 25][n] + type;
         const stage = 'g' + rcs;
         const final = n > ARENA_STAGES;
-        const map = { n, stage: n, rcs, stageSeed, lane: 'greed', greed: true, greedier: r.s.greedier,
+        const map = { n, stage: n, rcs, stageSeed, curse, curseRate, lane: 'greed', greed: true, greedier: r.s.greedier,
             name: n <= 4 ? run.stageName(2 * n - 1, type, false).replace(/ I$/, '')
                 : ['Sheol', 'The Shop', 'Ultra Greed'][n - 5],
             items: [], waves: [], boss: final ? { id: 62 } : null };
@@ -104,6 +105,7 @@
             return rec;
         });
         if (!final) map.waves = waves(level, config, stage, data, r.s);
+        r.floors.push(map);
         return map;
     }
 
@@ -118,7 +120,10 @@
         pickup.sale = shop.sale === slot;
         pickup.price = spawn.shopPrice(pools, room, pickup, slot, shop.sale, {});
         pickup.itemSeed = itemSeed;
-        if (pickup.variant === spawn.VARIANT.COLLECTIBLE) pickup.item = pickup.subtype;
+        if (pickup.variant === spawn.VARIANT.COLLECTIBLE) {
+            pickup.item = pickup.subtype;
+            if (supply.settings.character === 21) pickup.cycle = spawn.cycleItems(pools, room, initSeed, pickup.item, 1);
+        }
         layouts.resolveSupply(pickup, supply);
         return pickup;
     }
@@ -129,40 +134,55 @@
         if (pickup.item === 354) supply.trinkets.draw(); // Crack Jacks
     }
 
+    // Existing purchase histories use a slot number. Alternate purchases
+    // also identify which face to take when the slot is replayed.
+    function purchased(stock, selection) {
+        const slot = selection.slot ?? selection;
+        const p = stock[slot];
+        if (!p || !selection.face) return p;
+        const item = p.cycle?.[selection.face - 1];
+        return item ? { ...p, item, subtype: item, face: selection.face } : p;
+    }
+
     function shopPlan(group, room, pools, supply, order) {
         const random = new rng.IsaacRNG(room.seeds.spawn, spawn.SPAWN_SHIFT);
         const live = group.pickups.slice();
         group.bought = [];
-        for (const slot of order) {
-            if (!live[slot]) continue;
-            group.bought.push(live[slot]);
-            buy(live[slot], supply, pools);
-            live[slot] = refill(pools, supply, room, group.shop, random, slot);
+        for (const selection of order) {
+            const p = purchased(live, selection);
+            if (!p) continue;
+            group.bought.push(p);
+            buy(p, supply, pools);
+            live[p.slot] = refill(pools, supply, room, group.shop, random, p.slot);
         }
         group.stock = live;
         const atShop = pools.clone();
         const supplies = layouts.forkSupplies(supply);
-        group.preview = (slot, count) => {
+        group.preview = (selection, count, before = []) => {
             const copy = atShop.clone();
             const branch = layouts.forkSupplies(supplies);
             const stream = random.clone();
-            let current = live[slot];
-            return Array.from({ length: count }, () => {
-                buy(current, branch, copy);
-                current = refill(copy, branch, room, group.shop, stream, slot);
-                return current;
-            });
+            const stock = live.slice();
+            function purchase(choice) {
+                const p = purchased(stock, choice);
+                buy(p, branch, copy);
+                stock[p.slot] = refill(copy, branch, room, group.shop, stream, p.slot);
+                return stock[p.slot];
+            }
+            for (const choice of before) purchase(choice);
+            return Array.from({ length: count }, () => purchase(selection));
         };
     }
 
     function visit(f, pools, data, supply, settings) {
         pools.ctx.stage = f.n;
+        f.cycles = settings.character === 21 ? 1 : 0;
         // Free (boss pool) room first, then the locked room, then the shop.
         const order = f.rooms.filter(room => room.type !== RT.SHOP).concat(f.rooms.filter(room => room.type === RT.SHOP));
         for (const room of order) {
             const { spawns } = layouts.entries(data, room.stage, room.row);
             const rec = { ...room, spawns, greedSecondTreasure: room.index === FREE_TREASURE };
-            const pickups = spawn.roomPickups(room.skipped ? pools.clone() : pools, rec, room.seeds.spawn);
+            const pickups = spawn.roomPickups(room.skipped ? pools.clone() : pools, rec, room.seeds.spawn, { cycles: f.cycles });
             if (!pickups.length) continue;
             f.items.push({ room: room.id, type: room.type, pickups, shop: pickups.shop, skipped: room.skipped });
         }
@@ -174,5 +194,24 @@
         }
     }
 
-    root.TSA.greed = { floor, visit };
+    // The optional wave opens a single deal. Show both possibilities from
+    // the same post-shop state. Only a recorded visit consumes the live pool.
+    function dealRooms(f, data, pools, visit) {
+        const { dealSeeds, DEAL_RNG_SHIFT } = root.TSA.deals;
+        const { seeds, after } = dealSeeds(f.stageSeed);
+        const seed = rng.step(after, DEAL_RNG_SHIFT);
+        const config = new roomConfig.RoomConfig(data);
+        function preview(type, branch) {
+            const entry = config.select({ stage: 'g0', type, seed, subtype: 0, reduceWeight: false });
+            const { spawns } = layouts.entries(data, 'g0', entry.index);
+            const pickups = spawn.roomPickups(branch, { type, spawns }, seeds.spawn, { awardSeed: seeds.award, cycles: f.cycles });
+            if (type === RT.DEVIL) for (const p of pickups) p.sale = false;
+            return { type, variant: entry.variant, seeds, pickups };
+        }
+        const devilPool = visit === 'devil' ? pools : pools.clone();
+        const angelPool = visit === 'angel' ? pools : pools.clone();
+        return { possible: true, visit, devil: preview(RT.DEVIL, devilPool), angel: preview(RT.ANGEL, angelPool) };
+    }
+
+    root.TSA.greed = { floor, visit, dealRooms };
 })(typeof self !== 'undefined' ? self : globalThis);

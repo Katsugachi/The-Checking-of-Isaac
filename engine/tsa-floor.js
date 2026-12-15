@@ -135,15 +135,11 @@
         return { first: stage === 2 || (stage === 1 && xl), second: stage === 4 || (stage === 3 && xl) };
     }
 
-    /* Level::Init + generate_dungeon inputs (§1.1–§2.1): curse roll, room count, dead ends, difficulty window, allowed
-     * shapes, generator seed. rooms = TSA.roomConfig.RoomConfig of the run */
-    function initFloor(stage, type, stageSeed, p, rooms) {
-        const L = new IsaacRNG(stageSeed, LEVEL_SHIFT);
-        L.next();
-        L.next();
+    // The curse stream forks after two level draws. Its next roll also sets Hard room count parity.
+    function rollCurse(stage, level, p) {
         let R = curseRate(p);
         if (stage === 1 && !p.ach(ACH.EVERYTHING_TERRIBLE)) R = 0;
-        const C = L.clone();
+        const C = level.clone();
         let curse = 0;
         if (stage !== 13 && R > 0 && !p.owns(ITEM.BLACK_CANDLE) && !p.noCurses) {
             if (C.next() % R === 0) {
@@ -158,13 +154,21 @@
             }
         }
         if (stage === 9) curse &= ~CURSE.DARKNESS;
+        return { curse, curseRate: R, parity: C.next() };
+    }
+
+    /* Level::Init + generate_dungeon inputs (§1.1–§2.1): curse roll, room count, dead ends, difficulty window, allowed
+     * shapes, generator seed. rooms = TSA.roomConfig.RoomConfig of the run */
+    function initFloor(stage, type, stageSeed, p, rooms) {
+        const L = new IsaacRNG(stageSeed, LEVEL_SHIFT);
+        L.skip(2);
+        const { curse, curseRate: R, parity } = rollCurse(stage, L, p);
         const xl = (curse & CURSE.LABYRINTH) !== 0;
         const halves = altHalves(stage, type, xl, p);
         let base = Math.min(ROOM_CAP, Math.trunc(stage * 10 / 3) + 5 + (L.next() & 1));
         if (halves.first || halves.second) base -= ALT_ROOM_REDUCTION;
         let target = xl ? Math.min(XL_MAX_ROOMS, Math.trunc(base * XL_FACTOR)) : (curse & CURSE.LOST ? base + LOST_EXTRA_ROOMS : base);
         if (stage === 12) target = L.next() % 5 + VOID_BASE_ROOMS;
-        const parity = C.next();
         if (p.hard) target += 2 + (parity & 1);
         let deadEnds = (stage !== 1 ? 1 : 0) + (xl ? 6 : 5);
         if (stage === 12) deadEnds += VOID_EXTRA_DEAD_ENDS;
@@ -776,7 +780,7 @@
     /* --------------------------------------------------- Export --------------------------------------------------- */
 
     const floor = {
-        initFloor, postTopology, roomConfigStage, isAlt, canHaveLabyrinth, planetariumChance, descriptorSeeds, curseRate,
+        initFloor, postTopology, roomConfigStage, isAlt, canHaveLabyrinth, planetariumChance, descriptorSeeds, curseRate, rollCurse,
         RT, CURSE, ACH, FLAG, LEVEL_SHIFT, SPECIAL_STAGE, BLUE_WOMB_STAGE, STRANGE_DOOR_CELL, VOID_STAGES,
     };
 

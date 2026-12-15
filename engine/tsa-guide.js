@@ -5,6 +5,71 @@
     'use strict';
 
     const { geo } = root.TSA;
+    const curseTips = [
+        [1, 'Curse of Darkness reduces visibility. Watch for projectiles and hazards at the edges of the light.'],
+        [2, 'Curse of the Labyrinth combines two floors. Clear both bosses and check both Treasure Rooms before leaving.'],
+        [4, 'Curse of the Lost hides the map. Track explored branches as you go.'],
+        [8, 'Curse of the Unknown hides your health. Count damage and healing before spending hearts.'],
+        [16, 'Curse of the Cursed puts spikes on doors. Budget health for each crossing.'],
+        [32, 'Curse of the Maze can send you through an unexpected door. Check the room before following the next direction.'],
+        [64, 'Curse of the Blind hides item sprites. Use the shown room and pedestal positions, or leave blind swaps until you can spare the item.'],
+        [128, 'Curse of the Giant generates larger rooms. Leave room to dodge as enemies approach from off-screen.'],
+    ];
+
+    // Character tools describe actions available in the starting kit. Extra
+    // score below comes from supplies or matchups actually found on the seed.
+    const characterTips = {
+        0: 'Clear side rooms to charge the D6 before revisiting a weak pedestal.',
+        1: 'Use Yum Heart after losing a full red heart so every charge heals its full amount.',
+        2: 'Lucky Foot removes bad pill effects. Save your starting key for the best locked pickup.',
+        3: 'Save Book of Belial for the boss. Spend a charge earlier only if you have three more rooms to clear.',
+        4: 'Use The Poop for cover and break it for a possible pickup. Value soul hearts since you cannot heal with red hearts.',
+        5: 'Whore of Babylon activates at one red heart as Eve. Use soul hearts as a buffer before spending red health.',
+        6: 'Bloody Lust gives damage for the rest of this floor. Let unavoidable hits build damage and keep healing for later rooms.',
+        7: 'Fly over pits to stay within short Brimstone range while enemies approach. Charge the next shot as you dodge.',
+        8: 'Before taking a lethal deal as Lazarus, check that the revival is still available and leave health pickups for the revived form.',
+        9: 'Plan around the rolled active and stats. Check the starting health before spending it.',
+        10: 'Use flight and spectral tears to fight through obstacles. Save Eternal D6 for a pedestal you can afford to lose.',
+        13: 'Aim with Incubus’s position. Save Box of Friends for a boss or a room where the second familiar can line up shots.',
+        14: 'Use Wooden Nickel and leave pennies on the floor until you need to heal. Check the remaining hit budget before taking deals.',
+        15: 'Use Void on a weak passive for stat boosts. An absorbed active fires again on each later use.',
+        16: 'Swing the bone club up close and switch to the Soul for enemies across gaps. Use the skeleton body as cover before switching back.',
+        18: 'Start building wisps before difficult rooms. Soul hearts charge your active instead of shielding red health.',
+        19: 'Move one twin at a time through narrow gaps. Give defensive items to the weaker twin and keep both in firing range.',
+        21: 'Watch both pedestal faces before choosing. Reserve the eight passive slots for lasting effects and swap out spent pickups first.',
+        22: 'Finish enemies at contact range to make temporary hearts, then pick them up before they disappear. Save Yum Heart for real health loss.',
+        23: 'Bag surplus pickups for crafting. Keep early keys and bombs needed to open rooms with more ingredients.',
+        24: 'Time Dark Arts through enemies just before an attack lands. Cross several enemies before ending the dash for a larger damage boost.',
+        25: 'Use slowing poop to hold enemies in place, then spend explosive poop on the group or on a useful wall.',
+        26: 'Make clots before entering a difficult room. Use Sumptorium to recover health while the clots still have health to return.',
+        27: 'Build Berserk in rooms with several enemies, then chain kills to extend it. Keep a safe exit when it expires.',
+        28: 'Sneeze at close range before firing Brimstone through the marked enemies.',
+        29: 'Check the ghost item behind the pedestal. Collect the first item, then use Flip before leaving to give its counterpart to the other form.',
+        30: 'Plan for damage to reroll the starting build. Check the new active and attack pattern after a hit.',
+        31: 'Use Holy Cards before dangerous fights. Flight and spectral shots let you keep solid cover between you and ranged enemies.',
+        32: 'Use Gello’s initial lash to hit enemies at midrange, then keep the familiar extended to fire.',
+        33: 'Stand near enemies as they die so you can catch their coins before they disappear. Keep a penny for each hit you need to heal.',
+        34: 'Use Abyss to turn a weak pedestal into a permanent locust. Save strong passives for yourself.',
+        35: 'Throw the body into enemies, then steer the Soul away from contact to set up the next throw.',
+        36: 'Use Lemegeton near the room pool you want. Keep item wisps behind cover to preserve their effects.',
+        37: 'Line enemies up between yourself and Dark Esau, then release Anima Sola to send him through the pack.',
+    };
+    const fragilePenalty = { 3: 0.6, 10: 2, 14: 1.5, 18: 0.5, 19: 1, 30: 0.7, 31: 2.5, 33: 1.5, 37: 2 };
+    const itemTips = {
+        52: 'Keep your distance from the bombs until you have blast protection.',
+        108: 'The damage cap matters most from the Womb onward.',
+        149: 'Fire across the room and back away from close targets to avoid the explosion.',
+        169: 'Line up enemies to let excess damage carry through the first target.',
+        182: 'Homing and the damage multiplier let you focus on dodging.',
+        229: 'Charge between groups and release the spread at close range. Skip it if you prefer continuous fire.',
+        341: 'The tears and shot speed boosts make it easier to hit moving targets.',
+        345: 'The damage and range boosts let you fight from farther back.',
+        395: 'Release fully charged rings through large targets for repeated hits.',
+        428: 'Take the soul hearts before risking damage on the next floor.',
+        564: 'It boosts fire rate and shot speed.',
+    };
+    const earlyUpgrades = new Set([1, 4, 7, 12, 32, 51, 70, 101, 132, 189, 224, 254, 306, 341, 345, 428, 494, 564]);
+    const risky = new Set([81, 230, 233, 240, 258, 304, 315, 316, 330, 371, 482, 488, 561, 569, 721]);
     const synergies = [
         [210, 170, 'Stand still until invulnerable. Daddy Longlegs keeps attacking while Gnawed Leaf protects you.'],
         [210, 270, 'Stop moving and firing to activate Gnawed Leaf. Let Leech clear enemies while you stay invulnerable.'],
@@ -18,17 +83,19 @@
         [360, 247, 'Line up Incubus with your shots. BFFS! boosts the familiar’s damage.'],
         [169, 245, '20/20 removes the Polyphemus fire-rate penalty and doubles your shots.'],
     ];
-    const carries = new Set([52, 114, 118, 149, 168, 169, 182, 331, 395, 643]);
+    const carries = new Set([52, 114, 118, 149, 168, 169, 182, 331, 395, 415, 495, 531, 643, 678]);
     const protection = new Set([108, 223, 232, 313, 375, 581]);
     const labels = ['', 'Free win', 'Easy', 'Moderate', 'Hard', 'Very hard'];
     const cell = (x, y) => String.fromCharCode(65 + x) + (y + 1);
     const roomLabel = room => cell(room.x + (room.shape === geo.SHAPE.LTL ? 1 : 0), room.y);
+    const sentence = text => /[.!?]$/.test(text) ? text : text + '.';
 
     function secretHint(f) {
         const target = f.rooms.find(room => room.type === (f.greed ? 8 : 7));
         if (!target) return '';
         for (const room of f.rooms.filter(r => ![7, 8, 29].includes(r.type) && !r.skipped)) {
             for (let slot = 0; slot < 8; slot++) {
+                if (!(room.doors & (1 << slot))) continue;
                 const at = geo.doorTarget(room.x, room.y, room.shape, slot, false);
                 if (!at || at[0] !== target.x || at[1] !== target.y) continue;
                 const [x, y] = geo.doorSource(room.x, room.y, room.shape, slot);
@@ -40,26 +107,309 @@
         return '';
     }
 
-    function pillHint(p, layouts) {
-        const [effect, kind] = layouts.pills[p.effect];
-        const action = kind.endsWith('-') ? 'Skip' : kind.endsWith('+') ? 'Take' : 'Check';
-        return action + ' ' + p.name + ' (' + effect + ').';
+    const pillTips = {
+        1: 'Leave this Bad Trip pill for an emergency at one heart, when it becomes Full Health.',
+        2: 'Use Balls of Steel before a fight to add a soul-heart buffer.',
+        5: 'Save Full Health until you have lost several red hearts.',
+        7: 'Use Health Up before spending red hearts.',
+        16: 'Use Tears Up for faster shots.',
+        20: 'Spend your active charge first, then use 48 Hour Energy.',
+        23: 'Use I Can See Forever to open the secret rooms without bombs.',
+        28: 'Save Percs! for a fight where reduced damage matters.',
+        41: 'Save I’m Drowsy for a boss with fast attacks or projectiles.',
+    };
+    const bossTips = [
+        [/Bloat/, 'Attack from above or from outside his horizontal Brimstone lanes.'],
+        [/Fistula|Teratoma/, 'Focus one segment at a time so the arena stays manageable as it splits.'],
+        [/Haunt/, 'Clear the small ghosts and attack the boss from the side to avoid its downwards laser.'],
+        [/Hush/, 'During continuum shots, find a gap in the pattern and hold position until the volley ends.'],
+        [/Mask of Infamy/, 'Kill the heart first, then bait the mask into a charge and shoot its back.'],
+        [/Bumbino/, 'Leave space to dodge the charge. Dropping coins on hit can make the fight end early.'],
+        [/Ultra Greed/, 'Break key coins before they reach the doors and heart coins before they heal the boss.'],
+    ];
+
+    function sacrificeAdvice(f, settings, held, supplies, best, name) {
+        const route = f.sacrifice;
+        const angel = route?.angel && best(route.angel.pickups);
+        if (!route || (!angel && !route.item) || settings.character !== 1 || f.n !== 1) return null;
+        const room = f.rooms.find(r => r.id === route.room);
+        const at = roomLabel(room);
+        const hits = route.item === 182 || !angel ? 7 : 6;
+        const pill = settings.unlocked(332);
+        const accessible = supplies.filter(p => p.at && !p.price && [1, 4, 13].includes(p.type));
+        const fullPill = accessible.find(p => p.effect === 5 && ![75, 303, 654].some(id => held.has(id)));
+        const healing = { 1: 1, 2: 0.5, 5: 2, 9: 1 };
+        const refills = accessible.filter(p => p.variant === 10 && healing[p.subtype]);
+        const hearts = refills.reduce((total, p) => total + healing[p.subtype], 0);
+        // Keep at least half a heart after the last spike hit. Only count
+        // fixed healing and live room pickups, not unrolled clear rewards.
+        const extra = hits + 0.5 - 5; // Four starting red hearts plus one Yum Heart use
+        const ready = settings.fullHealth && !settings.lowHealth && held.has(45) && (pill || fullPill || hearts >= extra);
+        const reward = hits === 6 ? name(angel.item) : name(route.item);
+        const routeText = hits === 6
+            ? 'Hit six sends you to the Angel Room for ' + reward + '.'
+            : (angel ? 'After the sixth-hit Angel Room, return to the spikes. ' : '') + 'Hit seven spawns ' + reward + '.';
+        if (!ready) return { tip: 'Sacrifice Room at ' + at + ' can yield ' + reward + ' on hit ' + hits +
+            '. Wait until you have four full red hearts, Yum Heart and at least ' + Math.ceil(extra) + ' more hearts of healing.' };
+        const refill = pill || fullPill
+            ? 'Start at four full hearts. Take three hits, use ' + (pill ? 'the starting Full Health pill' : 'the Full Health pill from ' + fullPill.at) +
+                ', then use Yum Heart after hit four.'
+            : 'Use Yum Heart after hit one and backtrack for red hearts at ' + [...new Set(refills.map(p => p.at))].join(', ') + ' between payments.';
+        return { tip: 'At ' + at + ', use the sacrifice spikes before the boss. ' + refill + ' ' + routeText +
+                ' Stop if the next hit would be lethal.',
+            item: hits === 6 ? angel.item : route.item };
+    }
+
+    // Score one early opportunity per floor. A hint names the specific room,
+    // supply or upgrade that makes the technique useful here.
+    function technique(character, { f, held, kit, supplies, bosses, advice, name, familiar, peak, activeItem }) {
+        if (f.n > 4) return 0;
+        const room = type => f.rooms.find(r => r.type === type && !r.skipped);
+        const pickup = (variant, subtype) => supplies.find(p => p.at && p.variant === variant && p.subtype === subtype);
+        const coin = pickup(20, 1);
+        const red = pickup(10, 1);
+        const soul = pickup(10, 3);
+        const battery = pickup(90, 1);
+        const curse = room(10);
+        const crowd = f.rooms.find(r => r.type === 1 && r.contents?.enemies.length === peak && peak >= 5);
+        const pit = f.rooms.find(r => r.contents?.enemies.length && r.contents.obstacles.some(p => p.type === 3000));
+        const found = id => kit.get(id) === f.n;
+        const ally = [...kit.keys()].find(id => found(id) && familiar(id));
+        const boost = (text, value = 0.5) => {
+            advice.push(text);
+            return value;
+        };
+        switch (character) {
+            case 0:
+                if (battery && held.has(105)) return boost('Leave the battery at ' + battery.at + ' until after the first D6 roll.');
+                break;
+            case 1:
+                if (found(156)) return boost('Habit turns hits into Yum Heart charge. Use the heal before taking another hit at full charge.', 1);
+                if (found(356)) return boost('Car Battery doubles Yum Heart. Heal after losing two hearts.', 1);
+                break;
+            case 2: {
+                const pill = supplies.find(p => p.at && [11, 13, 15, 17].includes(p.effect));
+                if (pill) return boost('At ' + pill.at + ', Lucky Foot converts the stat-down pill into a stat increase.');
+                break;
+            }
+            case 3:
+                if (battery && held.has(34)) return boost('Use Belial in the toughest room, then recharge at ' + battery.at + ' for ' + sentence(bosses[0]));
+                if (soul) return boost('Take the soul heart at ' + soul.at + ' before fighting ' + sentence(bosses[0]));
+                break;
+            case 4:
+                if (soul) return boost('Collect the soul heart at ' + soul.at + ' before spending health on doors.', 0.8);
+                break;
+            case 5:
+                if (soul) return boost('Use the soul heart at ' + soul.at + ' to stay protected at one red heart for Whore of Babylon.', 1);
+                break;
+            case 6:
+                if (red && room(13)) return boost('If healthy, take one sacrifice hit at ' + roomLabel(room(13)) +
+                    ' for Bloody Lust, then refill at ' + red.at + ' before the boss.');
+                break;
+            case 7:
+                if (found(329)) return boost('Move the Ludovico Brimstone ring over the boss and fly behind cover.', 2);
+                if (pit) return boost('At ' + roomLabel(pit) + ', hover over the pit to charge safely against ground enemies.');
+                break;
+            case 8:
+                if (red && room(13)) return boost('If your revival is intact, use the spikes at ' + roomLabel(room(13)) +
+                    ' to trigger it before the boss. Leave the heart at ' + red.at + ' for the revived form.');
+                break;
+            case 9:
+                if (battery && activeItem) return boost('Leave the battery at ' + battery.at + ' until ' + name(activeItem) + ' needs a charge.', 0.2);
+                break;
+            case 10:
+                if (curse && held.has(313)) return boost('Fly into the Curse Room at ' + roomLabel(curse) + ' for free. Leave with Holy Mantle intact to absorb the exit hit.');
+                break;
+            case 13:
+                if (ally) return boost('Activate Box of Friends against ' + bosses[0] + ' once you have ' + name(ally) +
+                    ' to duplicate it alongside Incubus.', 1);
+                break;
+            case 14:
+                if (coin) return boost('Leave the penny at ' + coin.at + ' for a refill after damage.', 0.7);
+                break;
+            case 15:
+                if (battery && held.has(477)) return boost('Save the battery at ' + battery.at + ' to power Void again after an absorption.');
+                break;
+            case 16:
+                if (soul) return boost('Collect the soul heart at ' + soul.at + ' to extend the Soul’s health budget for ranged fights.');
+                break;
+            case 18:
+                if (soul) return boost('Bank the soul heart at ' + soul.at + ' as two charges for Book of Virtues.');
+                break;
+            case 19: {
+                const choice = f.items.find(g => !g.skipped && g.choice && g.pickups.filter(p => p.item).length > 1);
+                if (choice) return boost('At ' + roomLabel(f.rooms.find(r => r.id === choice.room)) +
+                    ', line up one twin per pedestal and move onto both simultaneously to collect both options.', 1);
+                break;
+            }
+            case 21:
+                if ([...kit.keys()].some(id => found(id) && carries.has(id))) return boost('Keep this floor’s damage carry when the inventory fills. Rotate out a spent utility item first.', 0.3);
+                break;
+            case 22:
+                if (crowd) return boost('Chain contact kills at ' + roomLabel(crowd) + ' and collect each dropped heart before moving to the next target.');
+                break;
+            case 23:
+                if (soul) return boost('At ' + soul.at + ', bag the soul heart for a higher-value ingredient only if you can spare the protection.');
+                break;
+            case 24:
+                if (crowd) return boost('At ' + roomLabel(crowd) + ', dash through the largest group with Dark Arts to stack damage.');
+                break;
+            case 25:
+                if (room(7)) return boost('Save an explosive poop for the secret room at ' + roomLabel(room(7)) + ' if one appears in your queue.', 0);
+                break;
+            case 26:
+                if (red) return boost('Create clots before collecting the heart at ' + red.at + ' so the refill pays for the new attackers.');
+                break;
+            case 27:
+                if (crowd) return boost('At ' + roomLabel(crowd) + ', save the weakest enemies for Berserk to extend the timer.');
+                break;
+            case 28:
+                if (crowd) return boost('At ' + roomLabel(crowd) + ', mark the front enemy with a sneeze and fire through it into the group.');
+                break;
+            case 29:
+                if (battery) return boost('Save the battery at ' + battery.at + ' until you need Flip to claim a second item.');
+                break;
+            case 30:
+                if (found(313)) return boost('Holy Mantle protects the current build from the first hit in each room.', 1);
+                break;
+            case 31: {
+                const card = supplies.find(p => p.name === 'Holy Card');
+                if (card) return boost('Keep the Holy Card from ' + (card.at || 'the shop') + ' as a replacement shield.', 1.5);
+                break;
+            }
+            case 32:
+                if (crowd) return boost('At ' + roomLabel(crowd) + ', keep retracting Gello to lash through clustered enemies.');
+                break;
+            case 33:
+                if (crowd) return boost('At ' + roomLabel(crowd) + ', kill nearby enemies first to catch their coins before they fade.');
+                break;
+            case 34:
+                if (battery) return boost('Save the battery at ' + battery.at + ' for another Abyss charge after converting a weak item.');
+                break;
+            case 35:
+                if (pit) return boost('At ' + roomLabel(pit) + ', keep the Soul over the pit while throwing the body into the enemies.');
+                break;
+            case 36:
+                if (room(7)) return boost('If you can open the secret room at ' + roomLabel(room(7)) + ', use Lemegeton inside for a chance at a Secret Room wisp.', 0);
+                break;
+            case 37:
+                if (crowd) return boost('At ' + roomLabel(crowd) + ', bait Dark Esau into charging through the group, then dodge sideways.');
+                break;
+        }
+        return 0;
+    }
+
+    const isDiamonds = p => p.variant === 300 && p.subtype === 24;
+    const isDie = id => id === 166 || id === 489;
+
+    // Replay the first slot's purchases before scanning the second. Both
+    // slots consume the same refill RNG and can change the supply pool.
+    function shopBreak(group, activeItem, hasDiamonds, name) {
+        const batteries = group.stock.filter(p => p.variant === 90 && p.price > 0);
+        if (!batteries.length) return null;
+        const battery = batteries.sort((a, b) => a.price - b.price)[0];
+        const cards = group.stock.filter(p => p.variant === 300);
+        const items = group.stock.filter(p => p.item);
+        const routes = [];
+        function search(slots, matches, before = []) {
+            const order = before.flatMap(step => {
+                const purchases = Array(step.count).fill(step.slot);
+                if (step.face) purchases[step.count - 1] = { slot: step.slot, face: step.face };
+                return purchases;
+            });
+            const found = [];
+            for (const p of slots) {
+                const stock = [p];
+                if (p.slot != null && group.preview) stock.push(...group.preview(p.slot, 10, order));
+                let cost = 0;
+                for (const [index, offer] of stock.entries()) {
+                    cost += offer.price || 0;
+                    if (cost > 99) break;
+                    const face = [offer.item, ...(offer.cycle || [])].findIndex(item => matches({ ...offer, item }));
+                    if (face === -1) continue;
+                    const item = face ? offer.cycle[face - 1] : offer.item;
+                    found.push([...before, { slot: p.slot, cost, count: index + 1, item, face }]);
+                    break;
+                }
+            }
+            return found;
+        }
+        function record(steps, item) {
+            // Blank Card needs two Lil' Batteries. Doubling after recharging
+            // yields a profit when the balance exceeds twice that cost.
+            const reserve = item === 286 ? battery.price * 4 + 1 : battery.price;
+            const cost = steps.reduce((sum, step) => sum + step.cost, 0);
+            if (cost + reserve <= 99) routes.push({ steps, item, cost, reserve });
+        }
+        if (hasDiamonds || cards.length) {
+            const blank = p => p.item === 286;
+            const first = activeItem === 286 ? [[]] : search(items, blank);
+            for (const path of first) {
+                if (hasDiamonds) record(path, 286);
+                else for (const both of search(cards, isDiamonds, path)) record(both, 286);
+            }
+            if (activeItem !== 286 && !hasDiamonds) {
+                for (const path of search(cards, isDiamonds)) {
+                    for (const both of search(items, blank, path)) record(both, 286);
+                }
+            }
+        }
+        if (isDie(activeItem)) record([], activeItem);
+        else for (const path of search(items, p => isDie(p.item))) record(path, path[0].item);
+        const plan = routes.sort((a, b) => Number(b.item === 286) - Number(a.item === 286) || a.cost - b.cost)[0];
+        if (!plan) return null;
+        const buys = plan.steps.map(step => {
+            const label = step.item ? name(step.item) : '2 of Diamonds';
+            if (step.slot == null) return label;
+            return 'slot ' + (step.slot + 1) + ' × ' + step.count + ' for ' + label +
+                (step.face ? ' (choose the alternate on the last buy)' : '');
+        });
+        const setup = buys.length ? 'Before any other purchases, buy ' + buys.join(', then ') + ' (' + plan.cost + '¢ total). ' : '';
+        const source = battery.slot == null ? 'the shop' : 'slot ' + (battery.slot + 1);
+        const swap = activeItem && activeItem !== plan.item ? 'Swap out ' + name(activeItem) + ' for ' + name(plan.item) + '. ' : '';
+        const loop = plan.item === 286;
+        const tip = loop
+            ? 'Keep 2 of Diamonds unused. With at least ' + plan.reserve + '¢ left, copy it with Blank Card. ' +
+                'Each refill takes two ' + battery.price + '¢ batteries from ' + source + '. Recharge and copy again. Spend down before hitting the coin cap.'
+            : 'Leave wave coins on the ground. ' + (plan.item === 489 ? 'Switch D Infinity to D20. ' : '') +
+                'Use D20, recharge for ' + battery.price + '¢ at ' + source + ' before opening chests, then reroll the drops. Keep enough for another charge.';
+        return { loop, item: plan.item, tip: setup + swap + tip, budget: plan.cost + plan.reserve };
     }
 
     function evaluate(result, settings, data, bossName) {
+        if (!settings.unlocked) settings = root.TSA.analysis.settingsFrom(settings);
+        const character = settings.character;
+        const standard = !result.floors[0]?.greed;
+        const crafting = character === 23;
         const held = new Set(result.held);
         const kit = new Map();
         const steps = [];
         const reasons = [];
         const name = id => data.items.names[id] || '#' + id;
         const quality = p => data.items.items[p.item]?.[2] || 0;
-        const best = list => list.filter(p => p.item).sort((a, b) => priority(b) - priority(a))[0];
-        const priority = p => quality(p) + (carries.has(p.item) ? 3 : 0) + (protection.has(p.item) ? 1 : 0);
+        const active = id => data.items.items[id]?.[0] === 3;
+        const familiar = id => data.items.items[id]?.[0] === 4;
+        function best(list) {
+            const choices = list.filter(p => p.item).flatMap(p => [p, ...(p.cycle || []).map(item =>
+                ({ ...p, item, otherFace: p.item }))]).sort((a, b) => priority(b) - priority(a));
+            return choices.find(p => !risky.has(p.item) && (!activeItem || !active(p.item))) || choices[0];
+        }
+        const priority = p => quality(p) + (carries.has(p.item) ? 3 : 0) + (protection.has(p.item) ? 1 : 0)
+            + (earlyUpgrades.has(p.item) ? 1 : 0) - (risky.has(p.item) ? 3 : 0);
+        // Tainted characters' fixed actives use the pocket, but Eden's
+        // rolled active and Eden's Blessing use the normal active slot.
+        const pocket = character >= 21 ? root.TSA.analysis.startItems(character, settings.unlocked) : [];
+        let activeItem = result.held.find(id => active(id) && !pocket.includes(id) && !(character === 18 && id === 584));
+        let earlySacredHeart = false;
+        let rerollScored = false;
+        const mentionedPills = new Set();
+        const suggested = new Set();
         let power = 0;
         let danger = 0;
         let combo = false;
         let coinLoop = false;
         let rerollEngine = false;
+        let diamondsSource = '';
         let toughest = null;
 
         function add(p, floor) {
@@ -67,13 +417,29 @@
             kit.set(p.item, floor);
             held.add(p.item);
             const weight = floor <= 2 ? 1 : floor <= 4 ? 0.7 : 0.4;
-            power += weight * ([0, 0.1, 0.35, 0.85, 1.6][quality(p)]
+            if (active(p.item) && floor) activeItem = p.item;
+            power += weight * ([0, 0.1, 0.35, 0.85, 1.6][quality(p)] + (earlyUpgrades.has(p.item) ? 0.35 : 0)
                 + (carries.has(p.item) ? 1.8 : 0) + (protection.has(p.item) ? 0.9 : 0));
         }
         for (const item of held) add({ item }, 0);
+        if (crafting) reasons.push('Crafting depends on pickup choices. The rating counts ingredient opportunities and excludes uncrafted pedestals.');
         for (const f of result.floors) {
             const advice = [];
+            const explain = id => itemTips[id] ? ' ' + itemTips[id] : '';
             const supplies = [];
+            for (const [bit, text] of curseTips) if (f.curse & bit) advice.push(text);
+            if (standard && f.n === 1) {
+                let start = characterTips[character];
+                if (character === 0 && !held.has(105)) start = 'Save Isaac’s starting bomb for the marked secret room or a tinted rock.';
+                if (character === 14 && !held.has(349)) start = 'Leave spare pennies for healing. Avoid spending your last coin at a shop if the room still has enemies.';
+                if (character === 9 && result.eden) {
+                    const { active, passive, hearts } = result.eden;
+                    start = 'Eden starts with ' + name(active) + ' and ' + name(passive) + '. ' +
+                        (hearts.red + hearts.soul <= 2 ? 'Prioritise a health buffer before risking a Curse Room.' : 'Check the cost of a deal against your starting hearts.');
+                }
+                if (start && !(character === 1 && (f.sacrifice?.angel || f.sacrifice?.item))) advice.push(start);
+                if (character === 31) advice.push('Item previews may change when a lower-quality item gets rerolled.');
+            }
             for (const p of settings.pickups || []) if (p.floor <= f.n) add(p, f.n);
             for (const group of f.items) {
                 if (group.unentered || group.skipped) continue;
@@ -86,45 +452,126 @@
                     }
                     const stock = group.stock || group.pickups;
                     supplies.push(...stock);
+                    if (crafting) continue;
                     for (const p of group.bought || []) add(p, f.n);
+                    if (f.greed && !coinLoop) {
+                        if (group.bought.some(isDiamonds)) diamondsSource = f.name + ' shop';
+                        const cardRoom = f.rooms.find(r => !r.skipped && r.type !== 2 &&
+                            r.contents?.pickups.some(isDiamonds));
+                        if (cardRoom) diamondsSource = f.name + ' ' + roomLabel(cardRoom);
+                        const plan = shopBreak(group, activeItem, !!diamondsSource, name);
+                        if (plan && (plan.loop || !rerollEngine)) {
+                            const kind = plan.loop ? 'a repeatable coin loop with Blank Card, 2 of Diamonds and batteries'
+                                : 'D20 rerolls with repeatable battery purchases. Profit depends on chest drops';
+                            reasons.push(f.name + ' offers ' + kind + '. Budget ' + plan.budget + '¢ including the recharge reserve.');
+                            const card = plan.loop && diamondsSource ? 'Bring the 2 of Diamonds from ' + diamondsSource + '. ' : '';
+                            advice.push(card + plan.tip);
+                            coinLoop = plan.loop;
+                            rerollEngine = !plan.loop;
+                            activeItem = plan.item;
+                            continue;
+                        }
+                    }
                     const pick = best(stock);
-                    if (pick && (priority(pick) >= 3 || settings.greed)) {
-                        advice.push('Save ' + pick.price + '¢ for ' + name(pick.item) + ' at ' + at + '.');
+                    if (pick && priority(pick) >= 3 && (!activeItem || !active(pick.item)) && !group.bought?.length) {
+                        advice.push('Save ' + pick.price + '¢ for ' + name(pick.item) + ' at ' + at +
+                            (pick.sale ? ' while it is on sale.' : '.') + explain(pick.item));
                         add(pick, f.n);
                     }
                     continue;
                 }
                 const pick = best(group.pickups);
                 if (!pick || ![4, 24].includes(group.type)) continue;
-                const action = group.choice ? 'Choose ' : 'Take ';
-                advice.push(action + name(pick.item) + ' at ' + at + (f.greed && room.index === 85 ? ' with a key.' : '.'));
+                if (crafting) {
+                    power += f.n <= 4 ? 0.6 : 0.25;
+                    continue;
+                }
+                const weak = priority(pick) < 2 || (activeItem && active(pick.item));
+                const die = activeItem === 609 ? pick.eternalRerolls : activeItem === 105 ? pick.rerolls : null;
+                const roll = die?.[0];
+                if (standard && !rerollScored && weak && roll && !roll.deleted && priority(roll) >= 3 && !active(roll.item)) {
+                    advice.push('With a charge at ' + at + ', reroll ' + name(pick.item) + ' with ' + name(activeItem) +
+                        ' for ' + name(roll.item) + '.' + explain(roll.item) + ' Later pools can change.');
+                    add(roll, f.n);
+                    rerollScored = true;
+                    continue;
+                }
+                if (standard && !rerollScored && roll?.deleted) {
+                    advice.push('Keep the Eternal D6 charge at ' + at + '. The next roll deletes ' + sentence(name(pick.item)));
+                }
+                if (weak && standard && ((activeItem === 477 && !active(pick.item)) || character === 34)) {
+                    const useVoid = activeItem === 477 && !active(pick.item);
+                    advice.push('At ' + at + ', use ' + (useVoid ? 'Void' : 'Abyss') + ' on ' + name(pick.item) +
+                        (useVoid ? ' for stat boosts if charged.' : ' for a locust if charged.'));
+                    power += f.n <= 4 ? 0.4 : 0.15;
+                    continue;
+                }
+                if (activeItem && active(pick.item)) {
+                    if (quality(pick) >= 2) advice.push('At ' + at + ', ' + name(pick.item) + ' would replace ' + name(activeItem) +
+                        '. Keep ' + name(activeItem) + ' for this route.');
+                    continue;
+                }
+                if (risky.has(pick.item)) {
+                    advice.push('Pass on ' + name(pick.item) + ' at ' + at + ' to preserve the current build.');
+                    continue;
+                }
+                const action = pick.otherFace ? 'Wait for ' + name(pick.otherFace) + ' to cycle to ' : group.choice ? 'Choose ' : 'Take ';
+                const key = f.greed && room.index === 85;
+                if (key || group.choice || priority(pick) >= 2 || pick.otherFace || itemTips[pick.item]) {
+                    advice.push(action + name(pick.item) + ' at ' + at + (key ? ' with a key.' : '.') + explain(pick.item));
+                }
                 add(pick, f.n);
             }
-            const secret = secretHint(f);
-            if (secret) advice.push(secret);
             for (const room of f.rooms) {
-                if (room.skipped) continue;
+                if (room.skipped || f.items.some(g => g.room === room.id && g.unentered)) continue;
                 for (const p of room.contents?.pickups || []) {
-                    if (p.slot == null && p.effect != null) supplies.push({ ...p, at: roomLabel(room) });
+                    if (p.slot == null && (p.effect != null || [10, 20, 40, 90, 300].includes(p.variant))) {
+                        supplies.push({ ...p, at: roomLabel(room), type: room.type });
+                    }
                 }
+            }
+            const sacrifice = standard && sacrificeAdvice(f, settings, held, supplies, best, name);
+            if (sacrifice) {
+                advice.push(sacrifice.tip);
+                if (sacrifice.item) {
+                    add(sacrifice, f.n);
+                    earlySacredHeart = sacrifice.item === 182;
+                    reasons.push(f.name + ' offers ' + name(sacrifice.item) + ' through Magdalene’s sacrifice route.' + explain(sacrifice.item));
+                }
+            }
+            const secret = secretHint(f);
+            const secretItem = best(f.items.filter(g => g.type === (f.greed ? 8 : 7)).flatMap(g => g.pickups));
+            if (secret && (f.n === 1 || secretItem || supplies.some(p => p.effect === 23))) {
+                advice.push(secret + (secretItem ? ' It holds ' + sentence(name(secretItem.item)) : ''));
             }
             for (const p of supplies) {
-                if (p.effect != null && ![46, 75, 303, 654].some(id => held.has(id))) {
-                    advice.push((p.at ? p.at + ' · ' : 'Shop · ') + pillHint(p, data.layouts));
-                }
+                if (p.effect == null || mentionedPills.has(p.effect) || [46, 75, 303, 654].some(id => held.has(id))) continue;
+                if (p.effect === 5 && sacrifice) continue;
+                const [effect, kind] = data.layouts.pills[p.effect];
+                const tip = pillTips[p.effect] || (kind.endsWith('-') ? 'Skip ' + sentence(effect) : '');
+                if (!tip || (p.price && kind.endsWith('-'))) continue;
+                if ([2, 5, 7].includes(p.effect) && [4, 10, 14, 18, 25, 31, 33].includes(character)) continue;
+                mentionedPills.add(p.effect);
+                advice.push((p.at || 'Shop') + ' · ' + p.name.replace('Pill · ', '') + ' — ' + tip);
             }
-            if (settings.greed) {
-                const battery = supplies.find(p => p.variant === 90);
-                const diamonds = supplies.find(p => p.variant === 300 && p.subtype === 24);
-                if (!coinLoop && battery && diamonds && held.has(286)) {
-                    advice.push('Pick up 2 of Diamonds. Once your balance exceeds twice the recharge cost, copy it with Blank Card, buy batteries to recharge and repeat. Spend before reaching the coin cap.');
-                    coinLoop = true;
-                    reasons.push(f.name + ' offers a repeatable coin loop with Blank Card, 2 of Diamonds and batteries.');
-                }
-                if (battery && (held.has(166) || held.has(489))) {
-                    advice.push('Leave wave coins on the ground. Use D20, buy a battery before opening chests, then reroll the new pickups. Keep enough coins for another charge.');
-                    if (!rerollEngine) reasons.push(f.name + ' has batteries for repeat D20 rolls. Chest drops determine the profit.');
-                    rerollEngine = true;
+            if (f.deals) {
+                const angel = best(f.deals.angel?.pickups || []);
+                const devil = best(f.deals.devil?.pickups || []);
+                if (f.greed && !crafting && (angel || devil)) {
+                    const offers = [angel, devil].filter(p => p && priority(p) >= 4);
+                    if (f.deals.visit) {
+                        const pick = f.deals.visit === 'angel' ? angel : devil;
+                        if (pick && offers.includes(pick) && !(activeItem && active(pick.item))) {
+                            const cost = pick.price < 0 ? ' if you can spare ' + (-pick.price) + '♥ at base cost'
+                                : pick.price > 0 ? ' if you have ' + pick.price + '¢' : '';
+                            advice.push('After wave ' + f.waves.length + ', consider ' + name(pick.item) + cost + '.' + explain(pick.item));
+                        }
+                    } else if (offers.length) {
+                        advice.push('If you can survive wave ' + f.waves.length + ', check the deal door. ' +
+                            offers.map(p => (p === angel ? 'Angel' : 'Devil') + ' can offer ' + sentence(name(p.item))).join(' '));
+                    }
+                } else if (f.deals.possible && angel && priority(angel) >= 4 && !settings.devilVisited && !crafting) {
+                    advice.push('If an Angel Room opens, prioritise ' + sentence(name(angel.item)));
                 }
             }
             const bosses = f.waves?.length ? f.waves.filter(w => w.boss && !w.optional)
@@ -139,14 +586,27 @@
                 danger += pressure;
                 if (!toughest || toughest.pressure < pressure) toughest = { pressure, floor: f.name, peak, bosses };
             }
-            if (bosses.length) advice.push('Prepare for ' + bosses.join(' then ') + '.');
+            for (const boss of bosses) {
+                const match = bossTips.find(([pattern]) => pattern.test(boss));
+                if (match) advice.push(boss + ' — ' + match[1]);
+            }
             for (const reward of f.rewards || []) {
                 const choice = best([reward, ...(reward.options || [])]);
-                if (!choice) continue;
+                if (!choice || crafting || risky.has(choice.item) || (activeItem && active(choice.item))) continue;
                 add(choice, f.n);
-                advice.push('Take ' + name(choice.item) + ' after the fight.');
+                if (choice.otherFace || priority(choice) >= 3 || reward.options?.length) {
+                    advice.push('After ' + (reward.bossId != null ? bossName(reward.bossId) : bosses[0]) +
+                        (choice.otherFace ? ', wait for ' : ', take ') + sentence(name(choice.item)) + explain(choice.item));
+                }
             }
-            steps.push({ name: f.name, advice });
+            if (standard) power += technique(character, { f, held, kit, supplies, bosses, advice, name, familiar, peak, activeItem });
+            const unique = advice.filter(text => {
+                if (text.startsWith('Curse of')) return true;
+                if (suggested.has(text)) return false;
+                suggested.add(text);
+                return true;
+            });
+            steps.push({ name: f.name, advice: unique });
         }
         for (const [a, b, tip] of synergies) {
             if (!kit.has(a) || !kit.has(b)) continue;
@@ -157,17 +617,17 @@
             power += n <= 4 ? 3 : 1;
             if (n <= 4) combo = true;
         }
-        const strong = [...kit].filter(([id, n]) => n <= 4 && (carries.has(id) || protection.has(id)));
-        if (strong.length) reasons.push('Early advantages include ' + strong.map(([id]) => name(id)).join(', ') + '.');
-        else reasons.push('The first four floors offer few standout damage or defence upgrades on this route.');
+        const strong = [...kit].filter(([id, n]) => n <= 4 && (carries.has(id) || protection.has(id) || earlyUpgrades.has(id)));
+        if (strong.length) reasons.push('Early advantages include ' + sentence(strong.map(([id]) => name(id)).join(', ')));
         if (toughest) reasons.push(toughest.floor + ' has up to ' + toughest.peak + ' enemies in one '
-            + (settings.greed ? 'wave' : 'room') + ' and a fight with ' + toughest.bosses.join(' then ') + '.');
-        const fragile = [10, 14, 33, 37].includes(settings.character);
+            + (settings.greed ? 'wave' : 'room') + ' and a fight with ' + sentence(toughest.bosses.join(' then ')));
+        const penalty = fragilePenalty[character] || 0;
         const modePenalty = settings.hard || settings.greedier ? 1 : 0;
         const economy = coinLoop ? 6 : rerollEngine ? 3 : 0;
-        const margin = power + economy - danger * 0.35 - modePenalty - (fragile ? 2 : 0);
+        const margin = power + economy - danger * 0.35 - modePenalty - penalty;
         let score = margin >= 4.5 ? 2 : margin >= 2 ? 3 : margin >= 0.7 ? 4 : 5;
-        if ((combo || coinLoop || strong.length >= 3) && margin >= 6) score = 1;
+        if ((combo || coinLoop || strong.filter(([id]) => carries.has(id)).length >= 3) && margin >= 6) score = 1;
+        if (earlySacredHeart) score = Math.min(score, 2);
         return { score, label: labels[score], reasons, steps };
     }
 

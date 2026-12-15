@@ -4,6 +4,7 @@
 
     const { rng, spawn, eden } = root.TSA;
     const { VARIANT } = spawn;
+    const machineUnlocks = { 15: 608, 16: 607, 17: 616, 18: 614 }; // Hell Game, crane, confessional, rotten beggar
 
     // Static terrain is grouped by type, with positions stored at a fixed stride of 26.
     // Dynamic rows keep the original spawn ordinal, including gaps for all omitted entries.
@@ -49,6 +50,13 @@
             next = index + 1;
             const [type, variant, subtype] = spawn.pickEntry(options, random.randomFloat());
             const point = { x, y, type, variant, subtype, spawn: index };
+            if (type === 6) {
+                // Roll even discarded slots to preserve subsequent spawn seeds. Revive is co-op only.
+                const unlock = machineUnlocks[variant];
+                if (variant === 19 || (unlock && !settings.unlocked(unlock))) continue;
+                // Both Greed modes replace blood donation machines with devil beggars.
+                if (variant === 2 && settings.greed) point.variant = 5;
+            }
             if (type === 5) {
                 point.itemSeed = rng.step(rng.step(random.seed, spawn.ENTITY_SHIFT), spawn.ENTITY_SHIFT);
                 pickups.push(point);

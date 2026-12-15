@@ -305,7 +305,7 @@
         pools.resetRoomBlacklist();                          // Room::Init → ItemPool::ResetRoomBlacklist
         const list = toSpawnList(room);
         const seeds = spawnSeeds(spawnSeed, Math.max(room.spawnCount || 0, ...list.map(sp => sp[0] + 1)));
-        const award = awardSeed(spawnSeed);
+        const award = ctx.awardSeed ?? awardSeed(spawnSeed);
         let shop = null;
         const out = [];
         for (const sp of list) {

@@ -277,3 +277,226 @@ test('Downpour 444 joins the fissure to its neighbouring pit tiles', () => {
   assert.deepEqual(tiles.get('260,26'), frames['pit31.15']); // fissure at (10, 1)
   assert.deepEqual(tiles.get('234,26'), frames['pit31.14']); // connected from the left
 });
+
+test('solo B911 9626 matches the six J460 Greed shops after machine initialization', () => {
+  const expected = [
+    [[7, 1, 10], [22, 1, 4], [24, 1, 5]], [[16, 1, 10], [23, 1, 5]], [],
+    [[12, 1, 10]], [[9, 1, 10], [23, 1, 7]], [[13, 1, 10]],
+  ];
+  for (const greedier of [false, true]) {
+    const { floors } = analyze('B911 9626', { greed: true, greedier, unlocks: 'none' });
+    assert.deepEqual(floors.slice(0, 6).map(f => f.rooms.find(r => r.type === 2).contents.obstacles
+      .filter(p => p.type === 6).map(p => [p.x, p.y, p.variant])), expected);
+  }
+});
+
+test('Greed curse rolls respect difficulty and immunity without advancing the wave stream', () => {
+  const greed = analyze('3JY1 6FLR', { greed: true });
+  const harder = analyze('3JY1 6FLR', { greedier: true });
+  assert.deepEqual(greed.floors.map(f => f.curse), [0, 0, 0, 0, 0, 1, 0]);
+  assert.deepEqual(harder.floors.map(f => f.curse), [0, 0, 0, 0, 1, 0, 8]);
+  for (const opts of [{ noCurses: true }, { pickups: [{ floor: 4, item: 260 }] }]) {
+    const cleared = analyze('3JY1 6FLR', { greedier: true, ...opts });
+    assert.ok(cleared.floors.every(f => !f.curse));
+    assert.deepEqual(cleared.floors.map(f => f.waves), harder.floors.map(f => f.waves));
+    assert.deepEqual(stock(cleared.floors), stock(harder.floors));
+  }
+});
+
+test('J460 sacrifice rolls distinguish sixth-hit teleports and seventh-hit pedestals', () => {
+  const first = seed => analyze(seed, { unlocks: 'none' }).floors[0].sacrifice;
+  const teleport = first('B906 ATCJ');
+  assert.equal(teleport.angel.variant, 18);
+  assert.equal(teleport.angel.seeds.spawn, 522169568);
+  assert.deepEqual(teleport.angel.pickups.map(p => p.item), [182]);
+  assert.equal(teleport.item, 0);
+  const both = first('B906 BRFJ');
+  assert.deepEqual(both.angel.pickups.map(p => p.item), [138]);
+  assert.equal(both.item, 182);
+  assert.equal(first('B906 BYLR').angel, null);
+  assert.equal(first('B906 BYLR').item, 0);
+});
+
+test('Greed deal previews follow the visited pools and stop before Ultra Greed', () => {
+  for (const greedier of [false, true]) {
+    const settings = { greed: true, greedier, unlocks: 'none' };
+    const skipped = analyze('B911 XYWA', settings);
+    const { floors } = analyze('B911 XYWA', { ...settings, dealVisits: Array(7).fill('devil') });
+    assert.equal(floors[6].deals, undefined);
+    assert.deepEqual(floors.slice(0, 6).map(f => f.deals.devil.variant), [2, 5, 2, 8, 12, 6]);
+    assert.deepEqual(floors.slice(0, 6).map(f => f.deals.devil.pickups.map(p => p.item)),
+      [[123, 654], [556], [569, 262], [506, 82], [118, 265], [81, 270]]);
+    assert.deepEqual(floors[4].deals.devil.pickups.map(p => p.price), [-2, -1]);
+    assert.equal(skipped.floors[2].deals.devil.pickups[0].item, 556);
+    assert.deepEqual(floors[0].deals.angel.pickups, skipped.floors[0].deals.angel.pickups);
+    const angels = analyze('B911 XYWA', { ...settings, dealVisits: Array(7).fill('angel') });
+    assert.deepEqual(angels.floors.slice(0, 6).map(f => f.deals.angel.pickups.map(p => p.item)),
+      [[390, 124], [601], [415, 72], [573, 142], [197], [146]]);
+    if (!greedier) assert.deepEqual(floors.map(f => f.curse), [0, 64, 0, 0, 0, 0, 8]);
+  }
+});
+
+function walkthrough(seed, plain, count = 4) {
+  const settings = analysis.settingsFrom(plain);
+  const run = analysis.analyze(rng.stringToSeed(seed), data, settings, Array(count).fill('main'),
+    { deals: true, rerolls: [0, 10].includes(plain.character) ? 1 : 0 });
+  return TSA.guide.evaluate(run, settings, data, String);
+}
+
+test('Magdalene scores a sixth-hit Sacred Heart only with enough healing', () => {
+  const maggy = { character: 1, unlocks: 'all' };
+  const seed = 'B906 AQ3F';
+  const good = walkthrough(seed, maggy, 12);
+  const advice = good.steps[0].advice.join(' ');
+  assert.match(advice, /G8.*three hits.*Full Health pill.*Yum Heart after hit four.*Hit six.*Sacred Heart/);
+  assert.ok(good.score <= 2);
+  for (const opts of [{ lowHealth: true }, { fullHealth: false }, { unlocks: 'none' }]) {
+    const conditional = walkthrough(seed, { ...maggy, ...opts }, 12);
+    const tips = conditional.steps[0].advice.join(' ');
+    if (opts.fullHealth === false) assert.doesNotMatch(tips, /Sacrifice Room/);
+    else assert.match(tips, /Wait until/);
+    assert.ok(conditional.score > good.score);
+  }
+  const partial = { character: 1, unlocks: 'save', ach: { 332: 1 } };
+  assert.match(walkthrough('B906 ATCJ', partial).steps[0].advice.join(' '), /Hit six.*Sacred Heart/);
+  assert.match(walkthrough('B906 BRFJ', partial).steps[0].advice.join(' '), /Hit seven spawns Sacred Heart/);
+  assert.doesNotMatch(walkthrough(seed, { ...maggy, hard: true }).steps[0].advice.join(' '), /Hit six/);
+  assert.doesNotMatch(walkthrough(seed, { character: 3 }).steps[0].advice.join(' '), /Yum Heart|sacrifice spikes/);
+});
+
+test('character techniques depend on the actual pedestal, starting kit and unlocks', () => {
+  const text = (seed, character, unlocks = 'all') =>
+    walkthrough(seed, { character, unlocks }).steps.flatMap(step => step.advice).join(' ');
+  assert.match(text('B906 BX7R', 0), /reroll Isaac's Heart with The D6 for Dr. Fetus/);
+  assert.doesNotMatch(text('B906 BX7R', 0, 'none'), /The D6/);
+  assert.match(text('B906 BYLR', 10), /Curse Room at G4.*Holy Mantle/);
+  assert.doesNotMatch(text('B906 BYLR', 10, 'none'), /Holy Mantle intact/);
+  assert.match(text('B906 BYLR', 15), /Void on Lost Soul/);
+  assert.match(text('B906 BYLR', 34), /Abyss on Lost Soul/);
+  assert.match(text('B906 BYC9', 21), /Lil Portal to cycle to Pyromaniac/);
+  assert.doesNotMatch(text('B906 BYC9', 23), /Take Lil Portal|Save .*¢/);
+  assert.match(text('B906 BYVR', 19), /one twin per pedestal/);
+});
+
+test('all 34 standard characters have distinct openings and no repeated filler', () => {
+  const ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16, 18, 19,
+    21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37];
+  const openings = new Set();
+  for (const character of ids) {
+    const guide = walkthrough('B906 BYLR', { character, noCurses: true, hard: true });
+    openings.add(guide.steps[0].advice[0]);
+    assert.ok(guide.score >= 1 && guide.score <= 5);
+    const tips = guide.steps.flatMap(step => step.advice);
+    assert.equal(new Set(tips).size, tips.length);
+    assert.doesNotMatch(tips.join(' '), /Prepare for |Check Pill|undefined/);
+  }
+  assert.equal(openings.size, 34);
+});
+
+test('curse tips follow the active mode and disappear with immunity', () => {
+  const opts = { greed: true, unlocks: 'none', character: 1 };
+  const tips = walkthrough('B911 XYWA', opts).steps;
+  assert.match(tips[1].advice.join(' '), /Curse of the Blind hides/);
+  assert.match(tips[6].advice.join(' '), /Curse of the Unknown hides/);
+  assert.doesNotMatch(tips[0].advice.join(' '), /sacrifice spikes/);
+  const cleared = walkthrough('B911 XYWA', { ...opts, noCurses: true });
+  assert.doesNotMatch(cleared.steps.flatMap(step => step.advice).join(' '), /Curse of the Blind hides/);
+});
+
+test('Tainted Isaac gets both pedestal faces in Greed shops, refills and deals', () => {
+  for (const greedier of [false, true]) {
+    const opts = { character: 21, greed: true, greedier };
+    const first = analyze('B911 XYWA', opts).floors[0];
+    const shop = first.items.find(g => g.stock);
+    const next = shop.preview(2, 1)[0];
+    for (const p of [shop.stock[2], next, first.deals.devil.pickups[0], first.deals.angel.pickups[0]]) {
+      assert.equal(p.cycle.length, 1);
+      assert.ok(p.cycle[0]);
+    }
+    const bought = analyze('B911 XYWA', { ...opts, purchases: { 1: [2] } });
+    assert.deepEqual(bought.floors[0].items.find(g => g.stock).stock[2].cycle, next.cycle);
+  }
+});
+
+test('a held active does not hide a useful passive in the same shop', () => {
+  const settings = { character: 1, greed: true };
+  const run = analyze('B911 XYWA', settings);
+  const shop = run.floors[0].items.find(g => g.stock);
+  shop.stock = [{ item: 105, price: 15 }, { item: 341, price: 7 }];
+  const guide = TSA.guide.evaluate(run, settings, data, String);
+  assert.match(guide.steps[0].advice.join(' '), /Save 7¢ for Torn Photo/);
+});
+
+test('a loose battery cannot power a repeatable Greed shop break', () => {
+  const settings = { greed: true, pickups: [{ item: 166, floor: 1 }] };
+  const run = analyze('B911 XYWA', settings);
+  run.floors.length = 1;
+  run.floors[0].items.find(g => g.stock).stock = [];
+  run.floors[0].rooms[0].contents.pickups.push({ variant: 90, subtype: 1 });
+  const guide = TSA.guide.evaluate(run, settings, data, String);
+  assert.doesNotMatch(guide.steps[0].advice.join(' '), /Use D20/);
+});
+
+test('the guide finds a money loop across two slots and replays the actual shared refill stream', () => {
+  for (const greedier of [false, true]) {
+    const settings = { greed: true, greedier };
+    const seed = 'B911 YFAL';
+    const run = analyze(seed, settings);
+    const shop = run.floors[4].items.find(g => g.stock);
+    assert.equal(shop.stock[4].name, 'Joker');
+    assert.notEqual(shop.preview(4, 4)[3].name, '2 of Diamonds');
+    const guide = TSA.guide.evaluate(run, settings, data, String);
+    assert.match(guide.reasons.join(' '), /Sheol.*coin loop.*61¢/);
+    assert.match(guide.steps[4].advice.join(' '), /slot 3 × 1 for Blank Card, then slot 5 × 5 for 2 of Diamonds.*40¢.*21¢.*slot 6/);
+    const purchases = { 5: [2, 4, 4, 4, 4, 4] };
+    const replay = analyze(seed, { ...settings, purchases });
+    const bought = replay.floors[4].items.find(g => g.stock).bought;
+    assert.equal(bought[0].item, 286);
+    assert.equal(bought[5].name, '2 of Diamonds');
+    assert.equal(bought.reduce((cost, p) => cost + p.price, 0), 40);
+    assert.deepEqual(shop.bought, []);
+    const after = TSA.guide.evaluate(replay, settings, data, String);
+    assert.match(after.reasons.join(' '), /coin loop.*21¢/);
+    assert.doesNotMatch(after.steps[4].advice.join(' '), /slot 3 ×/);
+  }
+});
+
+test('a D Infinity refill with sale-independent recharge cost is a conditional D20 setup', () => {
+  const guide = walkthrough('B911 9MWT', { character: 0, greed: true });
+  assert.match(guide.reasons.join(' '), /D20.*Profit depends.*35¢/);
+  assert.match(guide.steps[3].advice.join(' '), /slot 3 × 2.*Switch D Infinity to D20.*slot 6/);
+});
+
+test('buying the alternate Sacred Orb affects Tainted Isaac refill previews and live stock equally', () => {
+  const seed = 'B911 98JJ';
+  const opts = { greed: true, character: 21 };
+  const shop = settings => analyze(seed, settings).floors[3].items.find(g => g.stock);
+  const initial = shop(opts);
+  const choice = { slot: 2, face: 1 };
+  assert.equal(initial.stock[2].cycle[0], 691);
+  const forecast = initial.preview(choice, 8);
+  assert.ok(forecast.every(p => data.items.items[p.item][2] >= 2));
+  const live = shop({ ...opts, purchases: { 4: [choice, choice, choice] } });
+  assert.equal(live.bought[0].item, 691);
+  assert.deepEqual(live.stock[2], forecast[2]);
+  assert.equal(initial.stock[2].item, 139);
+
+  // Here the fifth purchase is the alternate Sacred Orb.
+  const seed2 = 'B911 9V3E';
+  const secondShop = purchases => analyze(seed2, { ...opts, purchases }).floors[1].items.find(g => g.stock);
+  const repeated = secondShop().preview(choice, 6);
+  const replay = secondShop({ 2: Array(6).fill(choice) });
+  assert.equal(replay.bought[4].item, 691);
+  assert.equal(repeated[4].cycle[0], 356);
+  assert.deepEqual(repeated[5], replay.stock[2]);
+});
+
+test('Greed break search sees D20 on the second shop face', () => {
+  const guide = walkthrough('B911 8NWM', { character: 21, greed: true });
+  assert.match(guide.steps[0].advice.join(' '), /slot 4 × 1 for D20 .*alternate/);
+});
+
+test('Tainted Eden can use a starting D20 with a battery shop', () => {
+  const guide = walkthrough('B911 6SS3', { character: 30, greed: true });
+  assert.match(guide.steps.flatMap(s => s.advice).join(' '), /Use D20, recharge/);
+});

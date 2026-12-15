@@ -94,7 +94,7 @@
             devilVisited: !!p.devilVisited, bookPickedUp: !!p.bookPickedUp, noCurses: !!p.noCurses,
             luck: Number.isFinite(+p.luck) ? +p.luck : 0, blessings: p.edensBlessing ? 1 : 0,
             taintedKeeper: p.character === CHAR.TAINTED_KEEPER, lazarus: p.character === CHAR.LAZARUS,
-            pickups: cleanPickups(p.pickups), purchases: p.purchases || {},
+            pickups: cleanPickups(p.pickups), purchases: p.purchases || {}, dealVisits: p.dealVisits || {},
         };
     }
 
@@ -186,7 +186,9 @@
         const withItems = o.items !== false;
         const r = run.create(startSeed, { rooms: data.rooms }, s);
         const keeper = s.character === CHAR.KEEPER || s.character === CHAR.TAINTED_KEEPER;
-        const pools = withItems ? items.createPools(startSeed, data.items, { unlocked: s.unlocked, greed: s.greed, keeper }) : null;
+        const pools = withItems ? items.createPools(startSeed, data.items, {
+            unlocked: s.unlocked, greed: s.greed, keeper, taintedLost: s.character === 31,
+        }) : null;
         if (pools) for (const id of start.held) pools.removeCollectible(id);
         const kit = start.kit;
         const supply = data.layouts && data.eden && pools ? T.layouts.supplies(startSeed, data, s, kit) : null;
@@ -216,8 +218,13 @@
                 if (f.stage === WOMB_I && route.length > n + 1) route[n + 1] = SKIP;
             }
             f.items = [];
-            if (s.greed && pools) T.greed.visit(f, pools, data.layouts, supply, s);
-            else if (pools) visitItemRooms(f, pools, data, o.rerolls ? rerollModule() : null, o.rerolls | 0, { owns, run: r });
+            if (s.greed && pools) {
+                T.greed.visit(f, pools, data.layouts, supply, s);
+                if (o.deals && f.waves.length) f.deals = T.greed.dealRooms(f, data.layouts, pools, s.dealVisits?.[n]);
+                for (const item of supply.held) r.held.add(item);
+            }
+            else if (pools) visitItemRooms(f, pools, data, o.rerolls ? rerollModule() : null, o.rerolls | 0,
+                { owns, run: r, deals: o.deals });
             if (supply && !s.greed) T.layouts.populate(f, data.layouts, supply);
             if (o.deals && !s.greed) f.deals = dealsOf(r, f, pools, s, owns);
             if (runPickups) f.drops = dropsOf(f, pools, data, s, A, runPickups);
@@ -246,7 +253,7 @@
     function dealsOf(r, f, pools, s, owns) {
         const D = dealsModule();
         if (!D) return null;
-        const d = D.dealRooms(r, f, pools, { history: { devilVisited: !!s.devilVisited } });
+        const d = D.dealRooms(r, f, pools, { history: { devilVisited: !!s.devilVisited }, cycles: s.character === 21 ? 1 : 0 });
         if (!d.possible) return d;
         const chance = (floorHit, bossHit) => D.devilChance(D.chanceState(f, {
             owns, bossRedDamage: bossHit, levelFlags: floorHit ? 1 << D.LEVEL_FLAG.REDHEART_DAMAGED : 0,
@@ -293,9 +300,39 @@
         return room.greedLayout || room.optionsLayout || room;
     }
 
+    // J460's central sacrifice spike is a grid entity. Layout spawns are ordered
+    // top to bottom, left to right, including empty rolls and static obstacles.
+    function sacrificePreview(f, room, pools, layouts, env) {
+        const { spawns, terrain } = T.layouts.entries(layouts, room.stage, room.row);
+        const spike = terrain[1930]?.[0];
+        if (spike == null) return null;
+        const before = Object.values(terrain).flat().filter(cell => cell < spike).length
+            + spawns.filter(([, x, y]) => y * 26 + x < spike).length;
+        const gridSeed = new rng.IsaacRNG(room.seeds.spawn, spawn.SPAWN_SHIFT).skip(before + 1);
+        const grid = new rng.IsaacRNG(gridSeed, spawn.ENTITY_SHIFT);
+        grid.skip(2); // grid initialization
+        const hit = () => new rng.IsaacRNG(grid.next(), 2);
+        grid.skip(5);
+        const teleport = hit().randomInt(3) === 0;
+        const seventh = hit();
+        const collectible = seventh.randomInt(3) === 0;
+        const branch = pools.clone();
+        // Visit before fighting the boss. The sixth hit forces an Angel Room
+        // unless a deal room already exists. Only this branch spends its draws.
+        const angel = teleport ? dealsModule().dealRooms(env.run, f, branch,
+            { dealFirst: true, commit: 'angel', owns: env.owns, cycles: env.cycles }).angel : null;
+        let item = 0;
+        if (collectible) {
+            seventh.next(); // pickup initialization
+            item = branch.getCollectible(items.POOL.ANGEL, seventh.next());
+        }
+        return { room: room.id, angel, item };
+    }
+
     /* R: TSA.reroll or null; n: D6 uses to look ahead. A die rerolls every pedestal of the room together, on a copy of
-     * the pools as they are right after the room was entered. env: { owns (on this floor), run }. */
+     * the pools as they are right after the room was entered. env: { owns (on this floor), run, deals }. */
     function visitItemRooms(f, pools, data, R, n, env) {
+        const cycles = env.run.s.character === 21 ? 1 : 0;
         const stepOf = c => ({ item: c.item, price: c.price, deleted: !!c.deleted });
         const addRerolls = (list, room, roomPools) => {
             const peds = list.filter(p => p.item);
@@ -326,7 +363,7 @@
             // A room left out spawns nothing in the live run: forecast its contents from a copy of the pools.
             const unentered = room.skipped || (room.type === RT.PLANETARIUM && env.run && !env.run.s.enterPlanetariums);
             const roomPools = unentered ? pools.clone() : pools;
-            const pickups = rec ? spawn.roomPickups(roomPools, rec, room.seeds.spawn, {}) : [];
+            const pickups = rec ? spawn.roomPickups(roomPools, rec, room.seeds.spawn, { cycles }) : [];
             addRerolls(pickups, rec, roomPools);
             if (pickups.length || room.greedLayout) {
                 // choice: an "options" Treasure Room (layout subtype 1 or 3) – only one of its items can be taken
@@ -335,6 +372,10 @@
                 f.items.push({ room: room.id, type: room.type, encounter, pickups, shop: pickups.shop || null, skipped: !!room.skipped,
                     unentered, moreOptions: !!room.optionsLayout, choice });
             }
+        }
+        const sacrifice = f.rooms.find(room => room.type === RT.SACRIFICE);
+        if (sacrifice && data.layouts && env.deals && dealsModule()) {
+            f.sacrifice = sacrificePreview(f, sacrifice, pools, data.layouts, { ...env, cycles });
         }
         if (bossRooms.length) {
             f.rewards = [];
@@ -347,7 +388,7 @@
                 const bossId = extra ? extra.id : (f.boss.id < 0 ? bossRoom.subtype : f.boss.id);
                 if (!rec) continue;
                 const bossRec = Object.assign({}, rec, { bossId });
-                const reward = spawn.bossReward(pools, bossRec, bossRoom.seeds.spawn, { owns: env.owns });
+                const reward = spawn.bossReward(pools, bossRec, bossRoom.seeds.spawn, { owns: env.owns, cycles });
                 reward.bossId = bossId;
                 reward.room = bossRoom.id;
                 if (R && n && reward && reward.item) {

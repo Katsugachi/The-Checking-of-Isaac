@@ -6,6 +6,7 @@
   const MAX_FLOOR = 12;
   const ALT_FIRST = 2;
   const ALT_LAST = 11;
+  const SAVE_KEY = 'checking-of-isaac.save.v1';
 
   const CHARACTERS = [
     { id: 0, name: 'Isaac' }, { id: 1, name: 'Magdalene' }, { id: 2, name: 'Cain' }, { id: 3, name: 'Judas' },
@@ -13,10 +14,10 @@
     { id: 8, name: 'Lazarus' }, { id: 9, name: 'Eden' }, { id: 10, name: 'The Lost' }, { id: 13, name: 'Lilith' },
     { id: 14, name: 'Keeper' }, { id: 15, name: 'Apollyon' }, { id: 16, name: 'The Forgotten' },
     { id: 18, name: 'Bethany' }, { id: 19, name: 'Jacob & Esau' },
-    { id: 22, name: 'Tainted Magdalene' }, { id: 23, name: 'Tainted Cain' }, { id: 24, name: 'Tainted Judas' },
+    { id: 21, name: 'Tainted Isaac' }, { id: 22, name: 'Tainted Magdalene' }, { id: 23, name: 'Tainted Cain' }, { id: 24, name: 'Tainted Judas' },
     { id: 25, name: 'Tainted ???' }, { id: 26, name: 'Tainted Eve' }, { id: 27, name: 'Tainted Samson' },
     { id: 28, name: 'Tainted Azazel' }, { id: 29, name: 'Tainted Lazarus' }, { id: 30, name: 'Tainted Eden' },
-    { id: 32, name: 'Tainted Lilith' }, { id: 33, name: 'Tainted Keeper' }, { id: 34, name: 'Tainted Apollyon' },
+    { id: 31, name: 'Tainted Lost' }, { id: 32, name: 'Tainted Lilith' }, { id: 33, name: 'Tainted Keeper' }, { id: 34, name: 'Tainted Apollyon' },
     { id: 35, name: 'Tainted Forgotten' }, { id: 36, name: 'Tainted Bethany' }, { id: 37, name: 'Tainted Jacob' },
   ];
 
@@ -59,6 +60,7 @@
     purchases: {},
     shopSlot: {},
     greedViews: {},
+    dealVisits: {},
     mode: null,
     result: null,
     timer: 0,
@@ -97,7 +99,8 @@
     return (data.itemsData.poolNames && data.itemsData.poolNames[id]) || (id >= 0 ? `pool ${id}` : 'fixed');
   }
   function curseNames(mask) {
-    return CURSES.filter(([bit]) => mask & bit).map(([, name]) => name);
+    return CURSES.filter(([bit]) => mask & bit).map(([bit, name]) =>
+      bit === 1 ? 'Curse of Darkness' : 'Curse of the ' + name);
   }
 
   async function loadData() {
@@ -142,6 +145,35 @@
     $('controls').addEventListener('input', schedule);
     $('controls').addEventListener('change', schedule);
     $('save-file').addEventListener('click', pickSaveFile);
+    $('forget-save').addEventListener('click', () => {
+      try {
+        localStorage.removeItem(SAVE_KEY);
+        setSave(null);
+        update();
+      } catch {
+        $('save-status').textContent = 'Browser storage unavailable. Could not remove the saved unlocks.';
+      }
+    });
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (saved && typeof saved.name === 'string' && Array.isArray(saved.ach) && saved.ach.length &&
+          saved.ach.every(Number.isInteger) && Array.isArray(saved.counters) && saved.counters.every(Number.isInteger)) {
+        setSave(saved);
+      }
+    } catch {
+      $('save-status').textContent = 'Could not restore saved unlocks.';
+    }
+  }
+
+  function setSave(save) {
+    state.save = save;
+    const unlocks = $('unlocks');
+    unlocks.querySelector('option[value="save"]').disabled = !save;
+    if (save) unlocks.value = 'save';
+    else if (unlocks.value === 'save') unlocks.value = 'none';
+    $('save-file').textContent = save ? save.name : 'Load save';
+    $('forget-save').hidden = !save;
+    $('save-status').textContent = save ? 'Unlocks saved on this device.' : '';
   }
 
   function parseSave(buf) {
@@ -156,14 +188,13 @@
     const out = { ach: null, counters: [] };
     while (p + 12 <= buf.byteLength) {
       const type = view.getUint32(p, true);
-      const size = view.getUint32(p + 4, true);
       const count = view.getUint32(p + 8, true);
-      if (type === chunkAch) out.ach = new Uint8Array(buf.slice(p + 12, p + 12 + count));
+      if (type === chunkAch) out.ach = Array.from(new Int8Array(buf, p + 12, count), value => Number(value > 0));
       if (type === chunkCounters) for (let i = 0; i < count; i++) out.counters.push(view.getUint32(p + 12 + i * 4, true));
       if (type > chunkCounters) break;
-      p += 12 + size;
+      p += 12 + count * (type === chunkCounters ? 4 : 1);
     }
-    if (!out.ach) throw new Error('no achievements in the file');
+    if (!out.ach?.length) throw new Error('no achievements in the file');
     return out;
   }
 
@@ -177,11 +208,13 @@
       input.remove();
       if (!file) return;
       try {
-        state.save = parseSave(await file.arrayBuffer());
-        const option = $('unlocks').querySelector('option[value="save"]');
-        option.disabled = false;
-        $('unlocks').value = 'save';
-        $('save-file').textContent = file.name;
+        const save = { name: file.name, ...parseSave(await file.arrayBuffer()) };
+        setSave(save);
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+        } catch {
+          $('save-status').textContent = 'Loaded for this visit only. Could not save unlocks on this device.';
+        }
         update();
       } catch (err) {
         showNotice('This is not a readable Repentance+ persistent save file.');
@@ -285,6 +318,7 @@
       greed: c.greed,
       greedier: c.greedier,
       purchases: state.purchases,
+      dealVisits: state.dealVisits,
       unlocks: c.unlocks,
       character: c.character,
       keys: c.keys,
@@ -319,6 +353,7 @@
     $('run-title').textContent = label;
     $('run-subtitle').textContent = 'Generation withheld until the invalid constraint is corrected.';
     clear($('floor-nav'));
+    clear($('curses'));
     clear($('eden-panel'));
     $('eden-panel').hidden = true;
     clear($('floors'));
@@ -331,6 +366,7 @@
     if (c.seed !== state.lastSeed || state.mode !== $('hard').value) {
       $('guide').open = false;
       state.purchases = {};
+      state.dealVisits = {};
       state.shopSlot = {};
       state.greedViews = {};
       state.mode = $('hard').value;
@@ -365,7 +401,7 @@
         deals: true,
         drops: false,
         planetariums: !c.greed,
-        rerolls: 0,
+        rerolls: [0, 10].includes(c.character) ? 1 : 0,
       });
       result.route = route;
       state.result = result;
@@ -422,6 +458,8 @@
     const xlCount = result.floors.filter(f => f.xl).length;
     $('run-subtitle').textContent = `${characterName(c.character)} · ${$('hard').selectedOptions[0].textContent} · ${c.unlocks === 'all' ? 'all unlocks' : c.unlocks === 'save' ? 'save unlocks' : 'fresh unlocks'}${xlCount ? ` · ${xlCount} XL` : ''}`;
     renderGuide(c, result);
+    const curses = result.floors.flatMap(f => curseNames(f.curse).map(name => f.name + ' — ' + name));
+    $('curses').textContent = curses.join(' · ');
     renderFloorNav(result);
     renderEden(c, result);
     const list = clear($('floors'));
@@ -437,6 +475,10 @@
     for (const f of result.floors) {
       const b = h('button', '', shortFloorName(f.name));
       b.type = 'button';
+      if (f.curse) {
+        b.classList.add('cursed');
+        b.title = curseNames(f.curse).join(', ');
+      }
       b.addEventListener('click', () => {
         document.querySelectorAll('.floor-card.current').forEach(x => x.classList.remove('current'));
         nav.querySelectorAll('button').forEach(x => x.classList.remove('active'));
@@ -470,13 +512,17 @@
     const panel = $('guide');
     panel.hidden = false;
     const body = clear($('guide-body'));
-    const guide = TSA.guide.evaluate(result, c, { items: data.itemsData, layouts: data.layouts }, bossName);
+    const guide = TSA.guide.evaluate(result, settingsFor(c), { items: data.itemsData, layouts: data.layouts }, bossName);
     body.appendChild(h('strong', '', guide.score + '/5 · ' + guide.label));
     body.appendChild(h('p', 'muted', 'Estimate assuming the purchases and room visits below. 1 is a free win and 5 is very hard.'));
+    if (c.greed) body.appendChild(h('p', 'muted', 'Checks current stock and up to 10 refills per slot for money loops and D20 setups. Record purchases with Buy to recalculate later offers.'));
     for (const reason of guide.reasons) body.appendChild(h('p', '', reason));
     const steps = h('dl', 'steps');
     for (const step of guide.steps) {
-      steps.append(h('dt', '', step.name), h('dd', '', step.advice.join(' ')));
+      if (!step.advice.length) continue;
+      const actions = h('dd');
+      for (const tip of step.advice) actions.appendChild(h('p', '', tip));
+      steps.append(h('dt', '', step.name), actions);
     }
     body.appendChild(steps);
   }
@@ -569,13 +615,19 @@
       const opt = h('option', '', (p.slot + 1) + ' · ' + (p.item ? itemName(p.item) : supplyName(p)));
       opt.value = p.slot;
       choice.appendChild(opt);
+      if (p.cycle?.length) choice.add(new Option((p.slot + 1) + ' · ' + itemName(p.cycle[0]) + ' (alternate)', p.slot + ':1'));
     }
     choice.value = state.shopSlot[f.n] ?? 2;
+    if (!choice.value) choice.value = 2;
+    function selection() {
+      const [slot, face] = choice.value.split(':').map(Number);
+      return face ? { slot, face } : slot;
+    }
     function changeOrder(undo) {
       const order = state.purchases[f.n] ||= [];
       state.shopSlot[f.n] = choice.value;
       if (undo) order.pop();
-      else order.push(Number(choice.value));
+      else order.push(selection());
       const offset = details.getBoundingClientRect().top;
       update();
       const next = document.querySelector('#floor-' + f.n + ' .restocks');
@@ -592,7 +644,7 @@
     tools.append(choice, buy, undo);
     details.appendChild(tools);
     if (group.bought.length) {
-      const order = group.bought.map(p => p.slot + 1).join(' → ');
+      const order = group.bought.map(p => (p.slot + 1) + (p.face ? ' (alternate)' : '')).join(' → ');
       details.appendChild(h('div', 'muted', 'Slots bought · ' + order));
     }
     details.appendChild(h('p', 'muted', 'Next drops if you keep buying this slot. Buy updates all later stock.'));
@@ -600,9 +652,9 @@
     const more = h('button', '', 'Show 10 more');
     const show = count => {
       clear(list);
-      for (const p of group.preview(Number(choice.value), count)) {
+      for (const p of group.preview(selection(), count)) {
         const li = h('li');
-        li.appendChild(itemVisual(p, pickupMeta(p)));
+        appendPedestal(li, p);
         list.appendChild(li);
       }
     };
@@ -620,7 +672,7 @@
     heading.appendChild(h('h2', '', f.name));
     const bits = [`${f.rooms.length} rooms`];
     if (f.xl) bits.push('XL');
-    for (const curse of curseNames(f.curse)) bits.push(curse);
+    if (f.curse) heading.appendChild(h('strong', 'cursed', curseNames(f.curse).join(', ')));
     heading.appendChild(h('span', '', bits.join(' · ')));
     card.appendChild(heading);
 
@@ -646,7 +698,22 @@
       details.appendChild(renderBossBlock(f));
     }
     if (!f.greed || f.n <= 5) details.appendChild(renderTreasureBlock(f));
-    if (!f.greed) details.append(renderDealBlock(f, 'devil'), renderDealBlock(f, 'angel'));
+    if (f.greed && f.deals) {
+      const label = h('label', '', 'After wave ' + f.waves.length + ' ');
+      const visit = h('select');
+      for (const [value, text] of [['', 'Skip deal'], ['devil', 'Enter Devil'], ['angel', 'Enter Angel']]) {
+        visit.add(new Option(text, value));
+      }
+      visit.value = f.deals.visit || '';
+      visit.title = 'Entering a room removes its offers from later item pools.';
+      visit.addEventListener('change', () => {
+        state.dealVisits[f.n] = visit.value;
+        update();
+      });
+      label.appendChild(visit);
+      details.appendChild(label);
+    }
+    if (f.deals) details.append(renderDealBlock(f, 'devil'), renderDealBlock(f, 'angel'));
     if (!f.greed || f.n <= 6) details.appendChild(renderShopBlock(f));
     if (!f.greed || f.items.some(g => g.type !== 2 && g.type !== 4)) details.appendChild(renderOtherBlock(f));
     card.appendChild(details);
@@ -822,6 +889,13 @@
     return meta.join(' ');
   }
 
+  function appendPedestal(list, p, meta = pickupMeta(p)) {
+    const row = itemVisual(p, meta);
+    list.appendChild(row);
+    for (const item of p.cycle || []) list.appendChild(itemVisual({ item }, 'cycles with'));
+    return row;
+  }
+
   function itemRows(pickups, opts = {}) {
     const list = h('div', 'item-list');
     const items = (pickups || []).filter(p => p && (p.item || opts.includeSupplies));
@@ -829,7 +903,7 @@
       list.appendChild(h('div', 'muted', opts.empty || 'None'));
       return list;
     }
-    for (const p of items) list.appendChild(itemVisual(p, pickupMeta(p)));
+    for (const p of items) appendPedestal(list, p);
     return list;
   }
 
@@ -843,8 +917,8 @@
     const rewards = f.rewards && f.rewards.length ? f.rewards : (f.reward ? [f.reward] : []);
     const list = h('div', 'item-list');
     for (const reward of rewards) {
-      if (reward && reward.item) list.appendChild(itemVisual({ item: reward.item }, rewards.length > 1 && reward.bossId !== undefined ? bossName(reward.bossId) : ''));
-      for (const option of (reward && reward.options) || []) list.appendChild(itemVisual({ item: option.item }, 'options'));
+      if (reward?.item) appendPedestal(list, reward, rewards.length > 1 && reward.bossId !== undefined ? bossName(reward.bossId) : '');
+      for (const option of reward?.options || []) appendPedestal(list, option, 'options');
       if (reward && reward.extra) {
         if (reward.extra.item) list.appendChild(itemVisual({ item: reward.extra.item }, 'extra'));
         else {
@@ -881,7 +955,11 @@
     const isDevil = which === 'devil';
     const deal = f.deals && f.deals[which];
     let note = '';
-    if (f.deals && !f.deals.possible) note = 'no door · reference';
+    if (f.greed) {
+      note = f.deals.visit === which ? 'entered' : 'preview';
+      if (isDevil) note += ' · base costs';
+    }
+    else if (f.deals && !f.deals.possible) note = 'no door · reference';
     else if (f.deals && f.deals.doorChances) note = isDevil ? `${pct(f.deals.doorChances.clean || 0)} door` : 'same door';
     const box = block(isDevil ? 'Devil' : 'Angel', note);
     if (!deal) {
@@ -905,9 +983,8 @@
         box.classList.add('greed-stock');
         const stock = h('div', 'stock-list');
         for (const p of group.stock) {
-          const row = itemVisual(p, pickupMeta(p));
+          const row = appendPedestal(stock, p);
           row.prepend(h('span', 'muted', p.slot + 1));
-          stock.appendChild(row);
         }
         box.append(stock, restocks(f, group));
       } else box.appendChild(itemRows(group.pickups, { includeSupplies: true, empty: 'None' }));
