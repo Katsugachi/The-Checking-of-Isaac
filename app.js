@@ -615,13 +615,19 @@
       const opt = h('option', '', (p.slot + 1) + ' · ' + (p.item ? itemName(p.item) : supplyName(p)));
       opt.value = p.slot;
       choice.appendChild(opt);
+      if (p.cycle?.length) choice.add(new Option((p.slot + 1) + ' · ' + itemName(p.cycle[0]) + ' (alternate)', p.slot + ':1'));
     }
     choice.value = state.shopSlot[f.n] ?? 2;
+    if (!choice.value) choice.value = 2;
+    function selection() {
+      const [slot, face] = choice.value.split(':').map(Number);
+      return face ? { slot, face } : slot;
+    }
     function changeOrder(undo) {
       const order = state.purchases[f.n] ||= [];
       state.shopSlot[f.n] = choice.value;
       if (undo) order.pop();
-      else order.push(Number(choice.value));
+      else order.push(selection());
       const offset = details.getBoundingClientRect().top;
       update();
       const next = document.querySelector('#floor-' + f.n + ' .restocks');
@@ -638,7 +644,7 @@
     tools.append(choice, buy, undo);
     details.appendChild(tools);
     if (group.bought.length) {
-      const order = group.bought.map(p => p.slot + 1).join(' → ');
+      const order = group.bought.map(p => (p.slot + 1) + (p.face ? ' (alternate)' : '')).join(' → ');
       details.appendChild(h('div', 'muted', 'Slots bought · ' + order));
     }
     details.appendChild(h('p', 'muted', 'Next drops if you keep buying this slot. Buy updates all later stock.'));
@@ -646,7 +652,7 @@
     const more = h('button', '', 'Show 10 more');
     const show = count => {
       clear(list);
-      for (const p of group.preview(Number(choice.value), count)) {
+      for (const p of group.preview(selection(), count)) {
         const li = h('li');
         appendPedestal(li, p);
         list.appendChild(li);

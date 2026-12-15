@@ -134,31 +134,43 @@
         if (pickup.item === 354) supply.trinkets.draw(); // Crack Jacks
     }
 
+    // Existing purchase histories use a slot number. Alternate purchases
+    // also identify which face to take when the slot is replayed.
+    function purchased(stock, selection) {
+        const slot = selection.slot ?? selection;
+        const p = stock[slot];
+        if (!p || !selection.face) return p;
+        const item = p.cycle?.[selection.face - 1];
+        return item ? { ...p, item, subtype: item, face: selection.face } : p;
+    }
+
     function shopPlan(group, room, pools, supply, order) {
         const random = new rng.IsaacRNG(room.seeds.spawn, spawn.SPAWN_SHIFT);
         const live = group.pickups.slice();
         group.bought = [];
-        for (const slot of order) {
-            if (!live[slot]) continue;
-            group.bought.push(live[slot]);
-            buy(live[slot], supply, pools);
-            live[slot] = refill(pools, supply, room, group.shop, random, slot);
+        for (const selection of order) {
+            const p = purchased(live, selection);
+            if (!p) continue;
+            group.bought.push(p);
+            buy(p, supply, pools);
+            live[p.slot] = refill(pools, supply, room, group.shop, random, p.slot);
         }
         group.stock = live;
         const atShop = pools.clone();
         const supplies = layouts.forkSupplies(supply);
-        group.preview = (slot, count, before = []) => {
+        group.preview = (selection, count, before = []) => {
             const copy = atShop.clone();
             const branch = layouts.forkSupplies(supplies);
             const stream = random.clone();
             const stock = live.slice();
-            function purchase(index) {
-                buy(stock[index], branch, copy);
-                stock[index] = refill(copy, branch, room, group.shop, stream, index);
-                return stock[index];
+            function purchase(choice) {
+                const p = purchased(stock, choice);
+                buy(p, branch, copy);
+                stock[p.slot] = refill(copy, branch, room, group.shop, stream, p.slot);
+                return stock[p.slot];
             }
-            for (const index of before) purchase(index);
-            return Array.from({ length: count }, () => purchase(slot));
+            for (const choice of before) purchase(choice);
+            return Array.from({ length: count }, (_, i) => purchase(i ? selection.slot ?? selection : selection));
         };
     }
 

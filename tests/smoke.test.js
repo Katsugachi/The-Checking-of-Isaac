@@ -466,3 +466,18 @@ test('a D Infinity refill with sale-independent recharge cost is a conditional D
   assert.match(guide.reasons.join(' '), /D20.*Profit depends.*35¢/);
   assert.match(guide.steps[3].advice.join(' '), /slot 3 × 2.*Switch D Infinity to D20.*slot 6/);
 });
+
+test('buying the alternate Sacred Orb affects Tainted Isaac refill previews and live stock equally', () => {
+  const seed = 'B911 98JJ';
+  const opts = { greed: true, character: 21 };
+  const shop = settings => analyze(seed, settings).floors[3].items.find(g => g.stock);
+  const initial = shop(opts);
+  const choice = { slot: 2, face: 1 };
+  assert.equal(initial.stock[2].cycle[0], 691);
+  const forecast = initial.preview(choice, 8);
+  assert.ok(forecast.every(p => data.items.items[p.item][2] >= 2));
+  const live = shop({ ...opts, purchases: { 4: [choice, 2, 2] } });
+  assert.equal(live.bought[0].item, 691);
+  assert.deepEqual(live.stock[2], forecast[2]);
+  assert.equal(initial.stock[2].item, 139);
+});
