@@ -417,3 +417,12 @@ test('Tainted Isaac gets both pedestal faces in Greed shops, refills and deals',
     assert.deepEqual(bought.floors[0].items.find(g => g.stock).stock[2].cycle, next.cycle);
   }
 });
+
+test('a held active does not hide a useful passive in the same shop', () => {
+  const settings = { character: 1, greed: true };
+  const run = analyze('B911 XYWA', settings);
+  const shop = run.floors[0].items.find(g => g.stock);
+  shop.stock = [{ item: 105, price: 15 }, { item: 341, price: 7 }];
+  const guide = TSA.guide.evaluate(run, settings, data, String);
+  assert.match(guide.steps[0].advice.join(' '), /Save 7¢ for Torn Photo/);
+});

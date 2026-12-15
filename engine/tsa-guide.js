@@ -312,8 +312,11 @@
         const quality = p => data.items.items[p.item]?.[2] || 0;
         const active = id => data.items.items[id]?.[0] === 3;
         const familiar = id => data.items.items[id]?.[0] === 4;
-        const best = list => list.filter(p => p.item).flatMap(p => [p, ...(p.cycle || []).map(item =>
-            ({ ...p, item, otherFace: p.item }))]).sort((a, b) => priority(b) - priority(a))[0];
+        function best(list) {
+            const choices = list.filter(p => p.item).flatMap(p => [p, ...(p.cycle || []).map(item =>
+                ({ ...p, item, otherFace: p.item }))]).sort((a, b) => priority(b) - priority(a));
+            return choices.find(p => !risky.has(p.item) && (!activeItem || !active(p.item))) || choices[0];
+        }
         const priority = p => quality(p) + (carries.has(p.item) ? 3 : 0) + (protection.has(p.item) ? 1 : 0)
             + (earlyUpgrades.has(p.item) ? 1 : 0) - (risky.has(p.item) ? 3 : 0);
         let activeItem = result.held.find(id => active(id) && character < 21 && id !== 584);
