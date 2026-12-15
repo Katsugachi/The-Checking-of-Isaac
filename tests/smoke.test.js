@@ -247,3 +247,16 @@ test('a pickup on a skipped XL half enters the guide at the next playable floor'
   const after = guide.steps.find(step => step.name === run.floors.find(f => f.n === 5).name);
   assert.match(after.advice.join(' '), /Gnawed Leaf/);
 });
+
+test('room art covers named spawns and seeded shop machines', () => {
+  const frames = require('../assets/ui/room-art.json');
+  for (const key of Object.keys(data.layouts.names)) {
+    const type = Number(key.split('.')[0]);
+    if (type === 969 || type === 970) continue; // invisible room triggers
+    assert.ok(frames[key], key);
+  }
+  const shop = analyze('892WKQEH', { unlocks: 'none' }).floors[0].rooms.find(r => r.type === 2);
+  const machine = shop.contents.obstacles.find(p => p.type === 6);
+  assert.deepEqual([machine.x, machine.y, machine.variant], [3, 0, 8]);
+  assert.ok(frames['6.8']);
+});

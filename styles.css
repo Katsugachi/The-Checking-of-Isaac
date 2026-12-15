@@ -110,7 +110,7 @@ main { width: 100%; margin: 0; padding: 12px 14px 32px; }
 .floor-list { display: grid; gap: 10px; }
 .floor-card {
   display: grid;
-  grid-template-columns: minmax(320px, 1.1fr) minmax(250px, 1fr) minmax(0, 1.55fr);
+  grid-template-columns: minmax(286px, .92fr) minmax(350px, 1.25fr) minmax(0, 1.45fr);
   scroll-margin-top: 76px;
   gap: 16px;
   padding: 10px;
@@ -191,8 +191,10 @@ summary { cursor: pointer; color: var(--accent); }
 .inspector { min-width: 0; }
 .inspector-bar, .stock-controls { display: flex; flex-wrap: wrap; gap: 6px; }
 .inspector-bar select, .stock-controls select { max-width: 100%; flex: 1 1 auto; min-width: 0; }
-.layout { display: block; margin: 9px auto; max-width: 100%; max-height: 256px; background: #100e0d; }
-.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.layout { display: block; margin: 9px auto; max-width: 100%; max-height: 410px; image-rendering: pixelated; }
+.enemy-label { display: inline-flex; align-items: center; gap: 5px; }
+.enemy-label canvas { width: 24px; height: 24px; object-fit: contain; image-rendering: pixelated; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 13px; }
 .hazards { color: #ff806c; }
 .greed-stock { grid-column: 1 / -1; }
 .stock-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 4px 10px; }

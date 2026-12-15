@@ -108,13 +108,18 @@
       eden: 'data/tsa-eden-data.json',
       bosses: 'data/tsa-bosses.json',
       minimapIcons: 'assets/ui/minimap-icons.json',
+      frames: 'assets/ui/room-art.json',
     };
-    const entries = await Promise.all(Object.entries(files).map(async ([key, path]) => {
+    const sheet = new Image();
+    sheet.src = 'assets/ui/room-art.webp';
+    const requests = Object.entries(files).map(async ([key, path]) => {
       const res = await fetch(path);
       if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
       return [key, await res.json()];
-    }));
+    });
+    const [entries] = await Promise.all([Promise.all(requests), sheet.decode()]);
     for (const [key, value] of entries) data[key] = value;
+    data.art = { frames: data.frames, sheet };
   }
 
   function initControls() {
@@ -328,7 +333,7 @@
       state.shopSlot = {};
       state.mode = $('hard').value;
     }
-    if (!data.layouts) return;
+    if (!data.art) return;
     if (!c.seed) {
       clearResults(c.seedText ? 'Invalid seed' : '');
       if (c.seedText) showNotice('Enter a valid eight-character Isaac seed. The checksum character is validated by the game encoding.');
@@ -482,56 +487,22 @@
     return TSA.guide.roomLabel(room) + ' · ' + title;
   }
 
-  function drawLayout(panel, room, wave) {
+  function drawLayout(panel, floor, room, wave) {
     const mobs = wave ? wave.contents.enemies : room.contents.enemies;
-    const obstacles = room.contents.obstacles.concat(wave?.contents.obstacles || []);
     const pickups = room.contents.pickups.concat(wave?.contents.pickups || []);
     const isHazard = p => p.variant === 40 && [3, 5].includes(p.subtype);
     const groups = [...new Set(mobs.map(e => e.name))];
-    const [width, height] = TSA.geo.DIMENSIONS[room.shape];
-    const cols = width * 13;
-    const rows = height * 7;
-    const size = 32;
     const canvas = h('canvas', 'layout');
-    canvas.width = cols * size;
-    canvas.height = rows * size;
     canvas.setAttribute('aria-label', 'Spawn positions in ' + TSA.guide.roomLabel(room));
-    const ctx = canvas.getContext('2d');
-    ctx.scale(size, size);
-    function square(x, y, colour, gap) {
-      ctx.fillStyle = colour;
-      ctx.fillRect(x + gap, y + gap, 1 - gap * 2, 1 - gap * 2);
-    }
-    for (const [dx, dy] of TSA.geo.OFFSETS[room.shape]) {
-      for (let y = 0; y < 7; y++) {
-        for (let x = 0; x < 13; x++) {
-          if ([2, 7].includes(room.shape) && (y < 2 || y > 4)) continue;
-          if ([3, 5].includes(room.shape) && (x < 4 || x > 8)) continue;
-          square(x + dx * 13, y + dy * 7, '#30251f', 0.02);
-        }
-      }
-    }
-    for (const { x, y, type } of obstacles) {
-      const colour = type === 3000 ? '#090807' : type === 33 ? '#ec803c' : '#715e4f';
-      square(x, y, colour, type === 3000 ? 0 : 0.09);
-    }
-    for (const p of pickups) square(p.x, p.y, isHazard(p) ? '#ff674e' : '#d0aa55', 0.2);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = 'bold 0.64px sans-serif';
-    for (const e of mobs) {
-      ctx.fillStyle = '#bc4334';
-      ctx.beginPath();
-      ctx.arc(e.x + 0.5, e.y + 0.5, 0.47, 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.fillStyle = '#fff';
-      ctx.fillText(String(groups.indexOf(e.name) + 1), e.x + 0.5, e.y + 0.54);
-    }
+    TSA.roomArt.draw(canvas, data.art, floor, room, wave);
     clear(panel).appendChild(canvas);
     const legend = h('div', 'legend');
-    for (const [i, name] of groups.entries()) {
+    for (const name of groups) {
       const points = mobs.filter(e => e.name === name);
-      const label = h('span', '', (i + 1) + ' · ' + name + (points.length > 1 ? ' ×' + points.length : ''));
+      const label = h('span', 'enemy-label', name + (points.length > 1 ? ' ×' + points.length : ''));
+      const icon = h('canvas');
+      TSA.roomArt.icon(icon, data.art, points[0]);
+      label.prepend(icon);
       label.title = points.map(p => '(' + p.x + ', ' + p.y + ')').join(' ');
       legend.appendChild(label);
     }
@@ -568,7 +539,7 @@
       choice.value = id;
       waveSelect.hidden = !f.waves?.length || room.index !== 84;
       const wave = waveSelect.hidden ? null : f.waves[Number(waveSelect.value)];
-      drawLayout(panel, room, wave);
+      drawLayout(panel, f, room, wave);
       for (const cell of box.closest('article')?.querySelectorAll('[data-room]') || []) {
         cell.classList.toggle('selected', Number(cell.dataset.room) === id);
       }

@@ -73,9 +73,10 @@
         level.skip(2);
         const rooms = arenaMap(level.next(), n);
         const type = n <= 4 ? r.chapterType(n, n - 1) : 0;
-        const stage = 'g' + ([0, 1, 4, 7, 10, 14, 24, 25][n] + type);
+        const rcs = [0, 1, 4, 7, 10, 14, 24, 25][n] + type;
+        const stage = 'g' + rcs;
         const final = n > ARENA_STAGES;
-        const map = { n, stage: n, stageSeed, lane: 'greed', greed: true, greedier: r.s.greedier,
+        const map = { n, stage: n, rcs, stageSeed, lane: 'greed', greed: true, greedier: r.s.greedier,
             name: n <= 4 ? run.stageName(2 * n - 1, type, false).replace(/ I$/, '')
                 : ['Sheol', 'The Shop', 'Ultra Greed'][n - 5],
             items: [], waves: [], boss: final ? { id: 62 } : null };

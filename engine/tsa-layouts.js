@@ -52,9 +52,10 @@
             if (type === 5) {
                 point.itemSeed = rng.step(rng.step(random.seed, spawn.ENTITY_SHIFT), spawn.ENTITY_SHIFT);
                 pickups.push(point);
-            } else if ((type >= 1000 && type < 65535) || type === 17 || type === 33) {
+            } else if (type === 6 || type === 17 || type === 33 || (type >= 999 && type < 65535)) {
                 obstacles.push(point);
-            } else if (type >= 10 && type < 1000) {
+            } else if (type >= 10 && type < 969) {
+                // 969 and 970 are room events and environment controls.
                 [point.type, point.variant] = enemyType(type, variant, settings);
                 const label = data.names[point.type + '.' + point.variant];
                 point.name = !label || label === String(point.type) ? 'Entity ' + point.type : label;
