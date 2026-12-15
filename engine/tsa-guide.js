@@ -74,7 +74,7 @@
         for (const f of result.floors) {
             const advice = [];
             const supplies = [];
-            for (const p of settings.pickups || []) if (p.floor === f.n) add(p, f.n);
+            for (const p of settings.pickups || []) if (p.floor <= f.n) add(p, f.n);
             for (const group of f.items) {
                 if (group.unentered || group.skipped) continue;
                 const room = f.rooms.find(r => r.id === group.room);

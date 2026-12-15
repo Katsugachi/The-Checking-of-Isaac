@@ -238,3 +238,12 @@ test('coincident Greed and main-route treasure positions have independent visit 
     assert.notEqual(TSA.run.treasureKey(2, 'greed', index), TSA.run.treasureKey(2, 'main', index));
   }
 });
+
+test('a pickup on a skipped XL half enters the guide at the next playable floor', () => {
+  const settings = { hard: true, pickups: [{ item: 170, floor: 1 }, { item: 210, floor: 4 }] };
+  const run = analyze('B906 SM1H', settings);
+  assert.equal(run.floors.find(f => f.n === 3).xl, true);
+  const guide = TSA.guide.evaluate(run, settings, data, String);
+  const after = guide.steps.find(step => step.name === run.floors.find(f => f.n === 5).name);
+  assert.match(after.advice.join(' '), /Gnawed Leaf/);
+});
