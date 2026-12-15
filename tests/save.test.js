@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { deflateRawSync } = require('node:zlib');
+const { crc32, deflateRawSync } = require('node:zlib');
 const { parse } = require('../engine/tsa-save.js');
 
 // Same section sizes and unaligned counter offset as J460's slot 1.
@@ -31,6 +31,7 @@ function archive(files, method = 0) {
     local.writeUInt32LE(0x04034b50);
     local.writeUInt16LE(20, 4);
     local.writeUInt16LE(method, 8);
+    local.writeUInt32LE(crc32(bytes), 14);
     local.writeUInt32LE(body.length, 18);
     local.writeUInt32LE(bytes.length, 22);
     local.writeUInt16LE(name.length, 26);
@@ -76,4 +77,11 @@ test('a partial save, run state or ambiguous slot cannot replace saved progress'
   await assert.rejects(parse(archive([['gamestate1.dat', bytes]])), /persistent/);
   await assert.rejects(parse(archive([['persistentgamedata1.dat', bytes], ['rep_persistentgamedata2.dat', bytes]])), /multiple/);
   await assert.rejects(parse(archive([['persistentgamedata1.dat', bytes]]).slice(0, -22)), /ZIP/);
+});
+
+test('reject damaged achievement bytes even if the save sections are readable', async () => {
+  const name = 'persistentgamedata1.dat';
+  const zip = archive([[name, persistentSave()]]);
+  new Uint8Array(zip)[30 + name.length + 32 + 42] ^= 1;
+  await assert.rejects(parse(zip), /ZIP/);
 });

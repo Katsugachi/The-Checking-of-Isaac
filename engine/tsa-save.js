@@ -33,6 +33,17 @@
     return { ach, counters };
   }
 
+  function crc32(buffer) {
+    let crc = 0xffffffff;
+    for (const byte of new Uint8Array(buffer)) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit++) {
+        crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+      }
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
   // Read only the persistent save. Exports can also contain a run in
   // progress (gamestate), metadata, and directory entries.
   async function extractSave(buffer) {
@@ -54,6 +65,7 @@
         if (entry) throw new Error('This ZIP contains multiple saves. Extract and load the .dat for your slot.');
         entry = {
           method: view.getUint16(offset + 10, true),
+          checksum: view.getUint32(offset + 16, true),
           compressed: view.getUint32(offset + 20, true),
           size: view.getUint32(offset + 24, true),
           local: view.getUint32(offset + 42, true),
@@ -67,8 +79,13 @@
     const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
     if (start + compressed > end || size > 16 * 1024 * 1024) throw new Error(invalidZip);
     const bytes = buffer.slice(start, start + compressed);
-    if (method === 0 && compressed === size) return bytes;
-    if (method !== 8) throw new Error(invalidZip);
+    if (method !== 0 && method !== 8) throw new Error(invalidZip);
+    const contents = method === 8 ? await inflate(bytes, size) : bytes;
+    if (contents.byteLength !== size || crc32(contents) !== entry.checksum) throw new Error(invalidZip);
+    return contents;
+  }
+
+  async function inflate(bytes, size) {
     try {
       const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
       const result = new Uint8Array(size);
