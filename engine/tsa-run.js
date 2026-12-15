@@ -292,7 +292,7 @@
 
     /* the key of a Treasure Room in settings.skippedTreasure: floor number, lane, grid index of the room */
     function treasureKey(n, lane, index) {
-        return `${n}${lane === 'alt' ? 'a' : 'm'}${index}`;
+        return `${n}${lane === 'greed' ? 'g' : lane === 'alt' ? 'a' : 'm'}${index}`;
     }
 
     const run = { create, Run, roomRecord, stageName, treasureKey, DEFAULT_SETTINGS, ACH, MAX_FLOOR };

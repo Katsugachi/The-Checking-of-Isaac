@@ -232,3 +232,9 @@ test('Sacred Orb filters the preview, live replenishment and later stock', () =>
   const later = actual.floors.slice(1, 6).flatMap(f => f.items.find(g => g.type === 2).stock);
   for (const p of future.concat(later).filter(p => p.item)) assert.ok(data.items.items[p.item][2] >= 2);
 });
+
+test('coincident Greed and main-route treasure positions have independent visit keys', () => {
+  for (const index of [85, 98]) {
+    assert.notEqual(TSA.run.treasureKey(2, 'greed', index), TSA.run.treasureKey(2, 'main', index));
+  }
+});
