@@ -312,7 +312,11 @@
         const items = group.stock.filter(p => p.item);
         const routes = [];
         function search(slots, matches, before = []) {
-            const order = before.flatMap(step => Array(step.count).fill(step.slot));
+            const order = before.flatMap(step => {
+                const purchases = Array(step.count).fill(step.slot);
+                if (step.face) purchases[step.count - 1] = { slot: step.slot, face: step.face };
+                return purchases;
+            });
             const found = [];
             for (const p of slots) {
                 const stock = [p];
@@ -321,8 +325,10 @@
                 for (const [index, offer] of stock.entries()) {
                     cost += offer.price || 0;
                     if (cost > 99) break;
-                    if (!matches(offer)) continue;
-                    found.push([...before, { slot: p.slot, cost, count: index + 1, item: offer.item }]);
+                    const face = [offer.item, ...(offer.cycle || [])].findIndex(item => matches({ ...offer, item }));
+                    if (face === -1) continue;
+                    const item = face ? offer.cycle[face - 1] : offer.item;
+                    found.push([...before, { slot: p.slot, cost, count: index + 1, item, face }]);
                     break;
                 }
             }
@@ -355,7 +361,8 @@
         const buys = plan.steps.map(step => {
             const label = step.item ? name(step.item) : '2 of Diamonds';
             if (step.slot == null) return label;
-            return 'slot ' + (step.slot + 1) + ' × ' + step.count + ' for ' + label;
+            return 'slot ' + (step.slot + 1) + ' × ' + step.count + ' for ' + label +
+                (step.face ? ' (choose the alternate on the last buy)' : '');
         });
         const setup = buys.length ? 'Before any other purchases, buy ' + buys.join(', then ') + ' (' + plan.cost + '¢ total). ' : '';
         const source = battery.slot == null ? 'the shop' : 'slot ' + (battery.slot + 1);

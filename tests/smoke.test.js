@@ -481,3 +481,8 @@ test('buying the alternate Sacred Orb affects Tainted Isaac refill previews and 
   assert.deepEqual(live.stock[2], forecast[2]);
   assert.equal(initial.stock[2].item, 139);
 });
+
+test('Greed break search sees D20 on the second shop face', () => {
+  const guide = walkthrough('B911 8NWM', { character: 21, greed: true });
+  assert.match(guide.steps[0].advice.join(' '), /slot 4 × 1 for D20 .*alternate/);
+});
