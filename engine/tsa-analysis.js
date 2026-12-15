@@ -186,7 +186,9 @@
         const withItems = o.items !== false;
         const r = run.create(startSeed, { rooms: data.rooms }, s);
         const keeper = s.character === CHAR.KEEPER || s.character === CHAR.TAINTED_KEEPER;
-        const pools = withItems ? items.createPools(startSeed, data.items, { unlocked: s.unlocked, greed: s.greed, keeper }) : null;
+        const pools = withItems ? items.createPools(startSeed, data.items, {
+            unlocked: s.unlocked, greed: s.greed, keeper, taintedLost: s.character === 31,
+        }) : null;
         if (pools) for (const id of start.held) pools.removeCollectible(id);
         const kit = start.kit;
         const supply = data.layouts && data.eden && pools ? T.layouts.supplies(startSeed, data, s, kit) : null;
@@ -251,7 +253,7 @@
     function dealsOf(r, f, pools, s, owns) {
         const D = dealsModule();
         if (!D) return null;
-        const d = D.dealRooms(r, f, pools, { history: { devilVisited: !!s.devilVisited } });
+        const d = D.dealRooms(r, f, pools, { history: { devilVisited: !!s.devilVisited }, cycles: s.character === 21 ? 1 : 0 });
         if (!d.possible) return d;
         const chance = (floorHit, bossHit) => D.devilChance(D.chanceState(f, {
             owns, bossRedDamage: bossHit, levelFlags: floorHit ? 1 << D.LEVEL_FLAG.REDHEART_DAMAGED : 0,
@@ -318,7 +320,7 @@
         // Visit before fighting the boss. The sixth hit forces an Angel Room
         // unless a deal room already exists. Only this branch spends its draws.
         const angel = teleport ? dealsModule().dealRooms(env.run, f, branch,
-            { dealFirst: true, commit: 'angel', owns: env.owns }).angel : null;
+            { dealFirst: true, commit: 'angel', owns: env.owns, cycles: env.cycles }).angel : null;
         let item = 0;
         if (collectible) {
             seventh.next(); // pickup initialization
@@ -330,6 +332,7 @@
     /* R: TSA.reroll or null; n: D6 uses to look ahead. A die rerolls every pedestal of the room together, on a copy of
      * the pools as they are right after the room was entered. env: { owns (on this floor), run, deals }. */
     function visitItemRooms(f, pools, data, R, n, env) {
+        const cycles = env.run.s.character === 21 ? 1 : 0;
         const stepOf = c => ({ item: c.item, price: c.price, deleted: !!c.deleted });
         const addRerolls = (list, room, roomPools) => {
             const peds = list.filter(p => p.item);
@@ -360,7 +363,7 @@
             // A room left out spawns nothing in the live run: forecast its contents from a copy of the pools.
             const unentered = room.skipped || (room.type === RT.PLANETARIUM && env.run && !env.run.s.enterPlanetariums);
             const roomPools = unentered ? pools.clone() : pools;
-            const pickups = rec ? spawn.roomPickups(roomPools, rec, room.seeds.spawn, {}) : [];
+            const pickups = rec ? spawn.roomPickups(roomPools, rec, room.seeds.spawn, { cycles }) : [];
             addRerolls(pickups, rec, roomPools);
             if (pickups.length || room.greedLayout) {
                 // choice: an "options" Treasure Room (layout subtype 1 or 3) – only one of its items can be taken
@@ -372,7 +375,7 @@
         }
         const sacrifice = f.rooms.find(room => room.type === RT.SACRIFICE);
         if (sacrifice && data.layouts && env.deals && dealsModule()) {
-            f.sacrifice = sacrificePreview(f, sacrifice, pools, data.layouts, env);
+            f.sacrifice = sacrificePreview(f, sacrifice, pools, data.layouts, { ...env, cycles });
         }
         if (bossRooms.length) {
             f.rewards = [];
@@ -385,7 +388,7 @@
                 const bossId = extra ? extra.id : (f.boss.id < 0 ? bossRoom.subtype : f.boss.id);
                 if (!rec) continue;
                 const bossRec = Object.assign({}, rec, { bossId });
-                const reward = spawn.bossReward(pools, bossRec, bossRoom.seeds.spawn, { owns: env.owns });
+                const reward = spawn.bossReward(pools, bossRec, bossRoom.seeds.spawn, { owns: env.owns, cycles });
                 reward.bossId = bossId;
                 reward.room = bossRoom.id;
                 if (R && n && reward && reward.item) {

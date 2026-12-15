@@ -14,10 +14,10 @@
     { id: 8, name: 'Lazarus' }, { id: 9, name: 'Eden' }, { id: 10, name: 'The Lost' }, { id: 13, name: 'Lilith' },
     { id: 14, name: 'Keeper' }, { id: 15, name: 'Apollyon' }, { id: 16, name: 'The Forgotten' },
     { id: 18, name: 'Bethany' }, { id: 19, name: 'Jacob & Esau' },
-    { id: 22, name: 'Tainted Magdalene' }, { id: 23, name: 'Tainted Cain' }, { id: 24, name: 'Tainted Judas' },
+    { id: 21, name: 'Tainted Isaac' }, { id: 22, name: 'Tainted Magdalene' }, { id: 23, name: 'Tainted Cain' }, { id: 24, name: 'Tainted Judas' },
     { id: 25, name: 'Tainted ???' }, { id: 26, name: 'Tainted Eve' }, { id: 27, name: 'Tainted Samson' },
     { id: 28, name: 'Tainted Azazel' }, { id: 29, name: 'Tainted Lazarus' }, { id: 30, name: 'Tainted Eden' },
-    { id: 32, name: 'Tainted Lilith' }, { id: 33, name: 'Tainted Keeper' }, { id: 34, name: 'Tainted Apollyon' },
+    { id: 31, name: 'Tainted Lost' }, { id: 32, name: 'Tainted Lilith' }, { id: 33, name: 'Tainted Keeper' }, { id: 34, name: 'Tainted Apollyon' },
     { id: 35, name: 'Tainted Forgotten' }, { id: 36, name: 'Tainted Bethany' }, { id: 37, name: 'Tainted Jacob' },
   ];
 
@@ -401,7 +401,7 @@
         deals: true,
         drops: false,
         planetariums: !c.greed,
-        rerolls: 0,
+        rerolls: [0, 10].includes(c.character) ? 1 : 0,
       });
       result.route = route;
       state.result = result;
@@ -512,13 +512,16 @@
     const panel = $('guide');
     panel.hidden = false;
     const body = clear($('guide-body'));
-    const guide = TSA.guide.evaluate(result, c, { items: data.itemsData, layouts: data.layouts }, bossName);
+    const guide = TSA.guide.evaluate(result, settingsFor(c), { items: data.itemsData, layouts: data.layouts }, bossName);
     body.appendChild(h('strong', '', guide.score + '/5 · ' + guide.label));
     body.appendChild(h('p', 'muted', 'Estimate assuming the purchases and room visits below. 1 is a free win and 5 is very hard.'));
     for (const reason of guide.reasons) body.appendChild(h('p', '', reason));
     const steps = h('dl', 'steps');
     for (const step of guide.steps) {
-      steps.append(h('dt', '', step.name), h('dd', '', step.advice.join(' ')));
+      if (!step.advice.length) continue;
+      const actions = h('dd');
+      for (const tip of step.advice) actions.appendChild(h('p', '', tip));
+      steps.append(h('dt', '', step.name), actions);
     }
     body.appendChild(steps);
   }
@@ -886,7 +889,10 @@
       list.appendChild(h('div', 'muted', opts.empty || 'None'));
       return list;
     }
-    for (const p of items) list.appendChild(itemVisual(p, pickupMeta(p)));
+    for (const p of items) {
+      list.appendChild(itemVisual(p, pickupMeta(p)));
+      for (const item of p.cycle || []) list.appendChild(itemVisual({ item }, 'cycles with'));
+    }
     return list;
   }
 

@@ -335,3 +335,70 @@ test('Greed deal previews follow the visited pools and stop before Ultra Greed',
     if (!greedier) assert.deepEqual(floors.map(f => f.curse), [0, 64, 0, 0, 0, 0, 8]);
   }
 });
+
+function walkthrough(seed, plain, count = 4) {
+  const settings = analysis.settingsFrom(plain);
+  const run = analysis.analyze(rng.stringToSeed(seed), data, settings, Array(count).fill('main'),
+    { deals: true, rerolls: [0, 10].includes(plain.character) ? 1 : 0 });
+  return TSA.guide.evaluate(run, settings, data, String);
+}
+
+test('Magdalene scores a sixth-hit Sacred Heart only with enough healing', () => {
+  const maggy = { character: 1, unlocks: 'all' };
+  const seed = 'B906 AQ3F';
+  const good = walkthrough(seed, maggy, 12);
+  const advice = good.steps[0].advice.join(' ');
+  assert.match(advice, /G8.*three hits.*Full Health pill.*Yum Heart after hit four.*Hit six.*Sacred Heart/);
+  assert.ok(good.score <= 2);
+  for (const opts of [{ lowHealth: true }, { fullHealth: false }, { unlocks: 'none' }]) {
+    const conditional = walkthrough(seed, { ...maggy, ...opts }, 12);
+    const tips = conditional.steps[0].advice.join(' ');
+    if (opts.fullHealth === false) assert.doesNotMatch(tips, /Sacrifice Room/);
+    else assert.match(tips, /Wait until/);
+    assert.ok(conditional.score > good.score);
+  }
+  const partial = { character: 1, unlocks: 'save', ach: { 332: 1 } };
+  assert.match(walkthrough('B906 ATCJ', partial).steps[0].advice.join(' '), /Hit six.*Sacred Heart/);
+  assert.match(walkthrough('B906 BRFJ', partial).steps[0].advice.join(' '), /Hit seven spawns Sacred Heart/);
+  assert.doesNotMatch(walkthrough(seed, { ...maggy, hard: true }).steps[0].advice.join(' '), /Hit six/);
+  assert.doesNotMatch(walkthrough(seed, { character: 3 }).steps[0].advice.join(' '), /Yum Heart|sacrifice spikes/);
+});
+
+test('character techniques depend on the actual pedestal, starting kit and unlocks', () => {
+  const text = (seed, character, unlocks = 'all') =>
+    walkthrough(seed, { character, unlocks }).steps.flatMap(step => step.advice).join(' ');
+  assert.match(text('B906 BX7R', 0), /reroll Isaac's Heart with The D6 for Dr. Fetus/);
+  assert.doesNotMatch(text('B906 BX7R', 0, 'none'), /The D6/);
+  assert.match(text('B906 BYLR', 10), /Curse Room at G4.*Holy Mantle/);
+  assert.doesNotMatch(text('B906 BYLR', 10, 'none'), /Holy Mantle intact/);
+  assert.match(text('B906 BYLR', 15), /Void on Lost Soul/);
+  assert.match(text('B906 BYLR', 34), /Abyss on Lost Soul/);
+  assert.match(text('B906 BYC9', 21), /Lil Portal to cycle to Pyromaniac/);
+  assert.doesNotMatch(text('B906 BYC9', 23), /Take Lil Portal|Save .*¢/);
+  assert.match(text('B906 BYVR', 19), /one twin per pedestal/);
+});
+
+test('all 34 standard characters have distinct openings and no repeated filler', () => {
+  const ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16, 18, 19,
+    21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37];
+  const openings = new Set();
+  for (const character of ids) {
+    const guide = walkthrough('B906 BYLR', { character, noCurses: true, hard: true });
+    openings.add(guide.steps[0].advice[0]);
+    assert.ok(guide.score >= 1 && guide.score <= 5);
+    const tips = guide.steps.flatMap(step => step.advice);
+    assert.equal(new Set(tips).size, tips.length);
+    assert.doesNotMatch(tips.join(' '), /Prepare for |Check Pill|undefined/);
+  }
+  assert.equal(openings.size, 34);
+});
+
+test('curse tips follow the active mode and disappear with immunity', () => {
+  const opts = { greed: true, unlocks: 'none', character: 1 };
+  const tips = walkthrough('B911 XYWA', opts).steps;
+  assert.match(tips[1].advice.join(' '), /Curse of the Blind hides/);
+  assert.match(tips[6].advice.join(' '), /Curse of the Unknown hides/);
+  assert.doesNotMatch(tips[0].advice.join(' '), /sacrifice spikes/);
+  const cleared = walkthrough('B911 XYWA', { ...opts, noCurses: true });
+  assert.doesNotMatch(cleared.steps.flatMap(step => step.advice).join(' '), /Curse of the Blind hides/);
+});
