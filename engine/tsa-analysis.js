@@ -87,13 +87,14 @@
             superSin = (counters[COUNTER_SUPER_SIN_A] || 0) + (counters[COUNTER_SUPER_SIN_B] || 0) > 0;
         }
         return {
-            hard: !!p.hard, unlocked, isaacKilled, superSinCounter: superSin, character: p.character | 0,
+            greed: !!(p.greed || p.greedier), greedier: !!p.greedier, hard: !!(p.hard || p.greedier),
+            unlocked, isaacKilled, superSinCounter: superSin, character: p.character | 0,
             keys: p.keys == null ? 1 : p.keys, coins: p.coins == null ? 5 : p.coins, fullHealth: p.fullHealth !== false,
             lowHealth: !!p.lowHealth, enterTreasureRooms: p.enterTreasureRooms !== false, enterPlanetariums: true,
             devilVisited: !!p.devilVisited, bookPickedUp: !!p.bookPickedUp, noCurses: !!p.noCurses,
             luck: Number.isFinite(+p.luck) ? +p.luck : 0, blessings: p.edensBlessing ? 1 : 0,
             taintedKeeper: p.character === CHAR.TAINTED_KEEPER, lazarus: p.character === CHAR.LAZARUS,
-            pickups: cleanPickups(p.pickups),
+            pickups: cleanPickups(p.pickups), purchases: p.purchases || {},
         };
     }
 
@@ -116,7 +117,7 @@
     }
 
     function edenKit(startSeed, data, s, context) {
-        return eden.edenStart(startSeed, { data: data.eden, unlocked: s.unlocked, tainted: s.character === CHAR.TAINTED_EDEN, context });
+        return eden.edenStart(startSeed, { data: data.eden, unlocked: s.unlocked, greed: s.greed, tainted: s.character === CHAR.TAINTED_EDEN, context });
     }
 
     function isEden(character) {
@@ -131,11 +132,11 @@
         if (!data.eden) return { kit: null, blessing: null, held: base };
         const count = s.challenge || s.daily ? 0 : s.blessings | 0;
         const eden9 = isEden(s.character);
-        const kit = eden.edenStart(startSeed, { data: data.eden, unlocked: s.unlocked, tainted: s.character === CHAR.TAINTED_EDEN,
+        const kit = eden.edenStart(startSeed, { data: data.eden, unlocked: s.unlocked, greed: s.greed, tainted: s.character === CHAR.TAINTED_EDEN,
             context, blessings: eden9 ? count : 0 });
         let blessing = null;
         if (count) {
-            const b = eden9 ? kit : eden.blessingItems(startSeed, { data: data.eden, unlocked: s.unlocked, context, count,
+            const b = eden9 ? kit : eden.blessingItems(startSeed, { data: data.eden, unlocked: s.unlocked, greed: s.greed, context, count,
                 hasActive: base.includes(SLOT_ACTIVE[s.character]) });
             blessing = { items: b.blessings, uncertain: b.blessingsUncertain };
         }
@@ -185,22 +186,29 @@
         const withItems = o.items !== false;
         const r = run.create(startSeed, { rooms: data.rooms }, s);
         const keeper = s.character === CHAR.KEEPER || s.character === CHAR.TAINTED_KEEPER;
-        const pools = withItems ? items.createPools(startSeed, data.items, { unlocked: s.unlocked, keeper }) : null;
+        const pools = withItems ? items.createPools(startSeed, data.items, { unlocked: s.unlocked, greed: s.greed, keeper }) : null;
         if (pools) for (const id of start.held) pools.removeCollectible(id);
         const kit = start.kit;
+        const supply = data.layouts && data.eden && pools ? T.layouts.supplies(startSeed, data, s, kit) : null;
         const A = o.drops && pools && data.pickups ? awardsModule() : null;
         // cards, pills and trinkets of drops: the run's card/pill availability and its one trinket sequence
         const runPickups = A ? A.createRunPickups(startSeed, { data: data.eden, unlocked: s.unlocked }) : null;
         const floors = [];
         const taken = new Set();                  // picked-up items already out of the pools
-        for (let n = 1; n <= route.length; n++) {
-            if (route[n - 1] === SKIP) continue;
-            const f = r.floor(n, route[n - 1], { forcePlanetarium: o.forcePlanetarium === n });
+        for (let n = 1; n <= (s.greed ? 7 : route.length); n++) {
+            if (!s.greed && route[n - 1] === SKIP) continue;
+            const f = s.greed ? T.greed.floor(r, n, data.layouts)
+                : r.floor(n, route[n - 1], { forcePlanetarium: o.forcePlanetarium === n });
             const owns = heldOwns(s, n);
             // an item someone picked up is out of every pool (it left when its pedestal or drop was made)
             if (pools) {
-                for (const id of pickedBy(s, n)) if (!taken.has(id)) { taken.add(id); pools.removeCollectible(id); }
-                pools.ctx.sacredOrb = owns(ITEM.SACRED_ORB);
+                for (const id of pickedBy(s, n)) {
+                    if (taken.has(id)) continue;
+                    taken.add(id);
+                    pools.removeCollectible(id);
+                    if (supply) supply.held.add(id);
+                }
+                pools.ctx.sacredOrb = owns(ITEM.SACRED_ORB) || !!supply?.held.has(ITEM.SACRED_ORB);
             }
             // Curse of the Labyrinth: this floor is also the next one (Womb XL even skips ???)
             if (f.xl) {
@@ -208,13 +216,15 @@
                 if (f.stage === WOMB_I && route.length > n + 1) route[n + 1] = SKIP;
             }
             f.items = [];
-            if (pools) visitItemRooms(f, pools, data, o.rerolls ? rerollModule() : null, o.rerolls | 0, { owns, run: r });
-            if (o.deals) f.deals = dealsOf(r, f, pools, s, owns);
+            if (s.greed && pools) T.greed.visit(f, pools, data.layouts, supply, s);
+            else if (pools) visitItemRooms(f, pools, data, o.rerolls ? rerollModule() : null, o.rerolls | 0, { owns, run: r });
+            if (supply && !s.greed) T.layouts.populate(f, data.layouts, supply);
+            if (o.deals && !s.greed) f.deals = dealsOf(r, f, pools, s, owns);
             if (runPickups) f.drops = dropsOf(f, pools, data, s, A, runPickups);
             floors.push(f);
         }
         if (o.planetariums) for (const f of floors) addPlanetariumVariant(f, startSeed, data, settings, route, o, s);
-        return { floors, eden: kit, blessing: start.blessing, warnings: pools ? pools.warnings.slice() : [] };
+        return { floors, held: start.held, eden: kit, blessing: start.blessing, warnings: pools ? pools.warnings.slice() : [] };
     }
 
     /* A Planetarium that missed its roll: the floor as it is built when the chance beats the roll (the same run up

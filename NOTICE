@@ -36,6 +36,7 @@ Game-data notice
 
 Compact room, boss and item data in data/ are derived from The Binding of Isaac:
 Repentance+ resource data for interoperability and research. The Binding of Isaac,
-item names, room layouts, boss names, and related game content remain the property
-of their respective owners. No game executable, image asset, audio asset, or save
-data is distributed here.
+item names, room layouts, boss names, item icons, minimap graphics,
+enemy sprites, room tiles and related game content remain the property of their
+respective owners. The room-art atlas contains static frames and tiles from
+the J460 resources. The code license applies to the code only.
