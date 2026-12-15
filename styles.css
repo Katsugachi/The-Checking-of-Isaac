@@ -92,6 +92,7 @@ button.active { border-color: var(--accent); color: var(--accent); }
 .advanced-grid input[type="number"], .advanced-grid input:not([type]), .advanced-grid select { width: 70px; padding: 4px 6px; border: 1px solid var(--line); background: #0e0c0a; }
 .advanced-grid .wide { grid-column: span 2; }
 .advanced-grid .wide input { width: 100%; }
+#save-file, #save-status { overflow-wrap: anywhere; white-space: normal; }
 .route-grid { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .route-cell { display: flex; justify-content: space-between; gap: 4px; padding: 3px 5px; border: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .route-cell button { padding: 0 4px; border: 0; background: none; color: inherit; }

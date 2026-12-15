@@ -302,3 +302,36 @@ test('Greed curse rolls respect difficulty and immunity without advancing the wa
     assert.deepEqual(stock(cleared.floors), stock(harder.floors));
   }
 });
+
+test('J460 sacrifice rolls distinguish sixth-hit teleports and seventh-hit pedestals', () => {
+  const first = seed => analyze(seed, { unlocks: 'none' }).floors[0].sacrifice;
+  const teleport = first('B906 ATCJ');
+  assert.equal(teleport.angel.variant, 18);
+  assert.equal(teleport.angel.seeds.spawn, 522169568);
+  assert.deepEqual(teleport.angel.pickups.map(p => p.item), [182]);
+  assert.equal(teleport.item, 0);
+  const both = first('B906 BRFJ');
+  assert.deepEqual(both.angel.pickups.map(p => p.item), [138]);
+  assert.equal(both.item, 182);
+  assert.equal(first('B906 BYLR').angel, null);
+  assert.equal(first('B906 BYLR').item, 0);
+});
+
+test('Greed deal previews follow the visited pools and stop before Ultra Greed', () => {
+  for (const greedier of [false, true]) {
+    const settings = { greed: true, greedier, unlocks: 'none' };
+    const skipped = analyze('B911 XYWA', settings);
+    const { floors } = analyze('B911 XYWA', { ...settings, dealVisits: Array(7).fill('devil') });
+    assert.equal(floors[6].deals, undefined);
+    assert.deepEqual(floors.slice(0, 6).map(f => f.deals.devil.variant), [2, 5, 2, 8, 12, 6]);
+    assert.deepEqual(floors.slice(0, 6).map(f => f.deals.devil.pickups.map(p => p.item)),
+      [[123, 654], [556], [569, 262], [506, 82], [118, 265], [81, 270]]);
+    assert.deepEqual(floors[4].deals.devil.pickups.map(p => p.price), [-2, -1]);
+    assert.equal(skipped.floors[2].deals.devil.pickups[0].item, 556);
+    assert.deepEqual(floors[0].deals.angel.pickups, skipped.floors[0].deals.angel.pickups);
+    const angels = analyze('B911 XYWA', { ...settings, dealVisits: Array(7).fill('angel') });
+    assert.deepEqual(angels.floors.slice(0, 6).map(f => f.deals.angel.pickups.map(p => p.item)),
+      [[390, 124], [601], [415, 72], [573, 142], [197], [146]]);
+    if (!greedier) assert.deepEqual(floors.map(f => f.curse), [0, 64, 0, 0, 0, 0, 8]);
+  }
+});

@@ -6,6 +6,7 @@
   const MAX_FLOOR = 12;
   const ALT_FIRST = 2;
   const ALT_LAST = 11;
+  const SAVE_KEY = 'checking-of-isaac.save.v1';
 
   const CHARACTERS = [
     { id: 0, name: 'Isaac' }, { id: 1, name: 'Magdalene' }, { id: 2, name: 'Cain' }, { id: 3, name: 'Judas' },
@@ -59,6 +60,7 @@
     purchases: {},
     shopSlot: {},
     greedViews: {},
+    dealVisits: {},
     mode: null,
     result: null,
     timer: 0,
@@ -143,6 +145,35 @@
     $('controls').addEventListener('input', schedule);
     $('controls').addEventListener('change', schedule);
     $('save-file').addEventListener('click', pickSaveFile);
+    $('forget-save').addEventListener('click', () => {
+      try {
+        localStorage.removeItem(SAVE_KEY);
+        setSave(null);
+        update();
+      } catch {
+        $('save-status').textContent = 'Browser storage unavailable. Could not remove the saved unlocks.';
+      }
+    });
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+      if (saved && typeof saved.name === 'string' && Array.isArray(saved.ach) && saved.ach.length &&
+          saved.ach.every(Number.isInteger) && Array.isArray(saved.counters) && saved.counters.every(Number.isInteger)) {
+        setSave(saved);
+      }
+    } catch {
+      $('save-status').textContent = 'Could not restore saved unlocks.';
+    }
+  }
+
+  function setSave(save) {
+    state.save = save;
+    const unlocks = $('unlocks');
+    unlocks.querySelector('option[value="save"]').disabled = !save;
+    if (save) unlocks.value = 'save';
+    else if (unlocks.value === 'save') unlocks.value = 'none';
+    $('save-file').textContent = save ? save.name : 'Load save';
+    $('forget-save').hidden = !save;
+    $('save-status').textContent = save ? 'Unlocks saved on this device.' : '';
   }
 
   function parseSave(buf) {
@@ -157,14 +188,13 @@
     const out = { ach: null, counters: [] };
     while (p + 12 <= buf.byteLength) {
       const type = view.getUint32(p, true);
-      const size = view.getUint32(p + 4, true);
       const count = view.getUint32(p + 8, true);
-      if (type === chunkAch) out.ach = new Uint8Array(buf.slice(p + 12, p + 12 + count));
+      if (type === chunkAch) out.ach = Array.from(new Int8Array(buf, p + 12, count), value => Number(value > 0));
       if (type === chunkCounters) for (let i = 0; i < count; i++) out.counters.push(view.getUint32(p + 12 + i * 4, true));
       if (type > chunkCounters) break;
-      p += 12 + size;
+      p += 12 + count * (type === chunkCounters ? 4 : 1);
     }
-    if (!out.ach) throw new Error('no achievements in the file');
+    if (!out.ach?.length) throw new Error('no achievements in the file');
     return out;
   }
 
@@ -178,11 +208,13 @@
       input.remove();
       if (!file) return;
       try {
-        state.save = parseSave(await file.arrayBuffer());
-        const option = $('unlocks').querySelector('option[value="save"]');
-        option.disabled = false;
-        $('unlocks').value = 'save';
-        $('save-file').textContent = file.name;
+        const save = { name: file.name, ...parseSave(await file.arrayBuffer()) };
+        setSave(save);
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+        } catch {
+          $('save-status').textContent = 'Loaded for this visit only. Could not save unlocks on this device.';
+        }
         update();
       } catch (err) {
         showNotice('This is not a readable Repentance+ persistent save file.');
@@ -286,6 +318,7 @@
       greed: c.greed,
       greedier: c.greedier,
       purchases: state.purchases,
+      dealVisits: state.dealVisits,
       unlocks: c.unlocks,
       character: c.character,
       keys: c.keys,
@@ -333,6 +366,7 @@
     if (c.seed !== state.lastSeed || state.mode !== $('hard').value) {
       $('guide').open = false;
       state.purchases = {};
+      state.dealVisits = {};
       state.shopSlot = {};
       state.greedViews = {};
       state.mode = $('hard').value;
@@ -654,7 +688,22 @@
       details.appendChild(renderBossBlock(f));
     }
     if (!f.greed || f.n <= 5) details.appendChild(renderTreasureBlock(f));
-    if (!f.greed) details.append(renderDealBlock(f, 'devil'), renderDealBlock(f, 'angel'));
+    if (f.greed && f.deals) {
+      const label = h('label', '', 'After wave ' + f.waves.length + ' ');
+      const visit = h('select');
+      for (const [value, text] of [['', 'Skip deal'], ['devil', 'Enter Devil'], ['angel', 'Enter Angel']]) {
+        visit.add(new Option(text, value));
+      }
+      visit.value = f.deals.visit || '';
+      visit.title = 'Entering a room removes its offers from later item pools.';
+      visit.addEventListener('change', () => {
+        state.dealVisits[f.n] = visit.value;
+        update();
+      });
+      label.appendChild(visit);
+      details.appendChild(label);
+    }
+    if (f.deals) details.append(renderDealBlock(f, 'devil'), renderDealBlock(f, 'angel'));
     if (!f.greed || f.n <= 6) details.appendChild(renderShopBlock(f));
     if (!f.greed || f.items.some(g => g.type !== 2 && g.type !== 4)) details.appendChild(renderOtherBlock(f));
     card.appendChild(details);
@@ -889,7 +938,11 @@
     const isDevil = which === 'devil';
     const deal = f.deals && f.deals[which];
     let note = '';
-    if (f.deals && !f.deals.possible) note = 'no door · reference';
+    if (f.greed) {
+      note = f.deals.visit === which ? 'entered' : 'preview';
+      if (isDevil) note += ' · base costs';
+    }
+    else if (f.deals && !f.deals.possible) note = 'no door · reference';
     else if (f.deals && f.deals.doorChances) note = isDevil ? `${pct(f.deals.doorChances.clean || 0)} door` : 'same door';
     const box = block(isDevil ? 'Devil' : 'Angel', note);
     if (!deal) {

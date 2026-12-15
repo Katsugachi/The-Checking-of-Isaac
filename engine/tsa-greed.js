@@ -176,5 +176,24 @@
         }
     }
 
-    root.TSA.greed = { floor, visit };
+    // The optional wave opens a single deal. Show both possibilities from
+    // the same post-shop state. Only a recorded visit consumes the live pool.
+    function dealRooms(f, data, pools, visit) {
+        const { dealSeeds, DEAL_RNG_SHIFT } = root.TSA.deals;
+        const { seeds, after } = dealSeeds(f.stageSeed);
+        const seed = rng.step(after, DEAL_RNG_SHIFT);
+        const config = new roomConfig.RoomConfig(data);
+        function preview(type, branch) {
+            const entry = config.select({ stage: 'g0', type, seed, subtype: 0, reduceWeight: false });
+            const { spawns } = layouts.entries(data, 'g0', entry.index);
+            const pickups = spawn.roomPickups(branch, { type, spawns }, seeds.spawn, { awardSeed: seeds.award });
+            if (type === RT.DEVIL) for (const p of pickups) p.sale = false;
+            return { type, variant: entry.variant, seeds, pickups };
+        }
+        const devilPool = visit === 'devil' ? pools : pools.clone();
+        const angelPool = visit === 'angel' ? pools : pools.clone();
+        return { possible: true, visit, devil: preview(RT.DEVIL, devilPool), angel: preview(RT.ANGEL, angelPool) };
+    }
+
+    root.TSA.greed = { floor, visit, dealRooms };
 })(typeof self !== 'undefined' ? self : globalThis);
