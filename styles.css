@@ -234,3 +234,17 @@ button:disabled { opacity: .5; cursor: default; }
   .route-grid { grid-template-columns: repeat(2, 1fr); }
   .map-grid { zoom: .58; }
 }
+
+/* At high zoom or in landscape the header can fill the viewport.
+   Keep the controls in document flow so the whole form scrolls. */
+@media (max-height: 480px) {
+  .topbar { position: relative; }
+  #controls { flex-wrap: wrap; }
+  #advanced[open] { flex-basis: 100%; }
+  .advanced-grid {
+    position: static;
+    width: 100%;
+    max-height: none;
+    margin-top: 8px;
+  }
+}
