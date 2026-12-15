@@ -208,7 +208,7 @@
                     pools.removeCollectible(id);
                     if (supply) supply.held.add(id);
                 }
-                pools.ctx.sacredOrb = owns(ITEM.SACRED_ORB);
+                pools.ctx.sacredOrb = owns(ITEM.SACRED_ORB) || !!supply?.held.has(ITEM.SACRED_ORB);
             }
             // Curse of the Labyrinth: this floor is also the next one (Womb XL even skips ???)
             if (f.xl) {

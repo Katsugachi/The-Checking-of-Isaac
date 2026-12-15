@@ -221,3 +221,14 @@ test('guide is deterministic and explains a repeatable Greed economy and an earl
   assert.match(guide.reasons.join(' '), /Gnawed Leaf/);
   assert.match(guide.steps[0].advice.join(' '), /wall at .*secret room/);
 });
+
+test('Sacred Orb filters the preview, live replenishment and later stock', () => {
+  const initial = analyze('BSSM QGCT', { greed: true });
+  const shop = initial.floors[0].items.find(g => g.type === 2);
+  assert.equal(shop.stock[2].item, 691);
+  const future = shop.preview(2, 6);
+  const actual = analyze('BSSM QGCT', { greed: true, purchases: { 1: [2] } });
+  assert.equal(actual.floors[0].items.find(g => g.type === 2).stock[2].item, future[0].item);
+  const later = actual.floors.slice(1, 6).flatMap(f => f.items.find(g => g.type === 2).stock);
+  for (const p of future.concat(later).filter(p => p.item)) assert.ok(data.items.items[p.item][2] >= 2);
+});

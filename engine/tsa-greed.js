@@ -122,8 +122,9 @@
         return pickup;
     }
 
-    function buy(pickup, supply) {
+    function buy(pickup, supply, pools) {
         if (pickup.item) supply.held.add(pickup.item);
+        if (pickup.item === 691) pools.ctx.sacredOrb = true;
         if (pickup.item === 354) supply.trinkets.draw(); // Crack Jacks
     }
 
@@ -134,7 +135,7 @@
         for (const slot of order) {
             if (!live[slot]) continue;
             group.bought.push(live[slot]);
-            buy(live[slot], supply);
+            buy(live[slot], supply, pools);
             live[slot] = refill(pools, supply, room, group.shop, random, slot);
         }
         group.stock = live;
@@ -146,7 +147,7 @@
             const stream = random.clone();
             let current = live[slot];
             return Array.from({ length: count }, () => {
-                buy(current, branch);
+                buy(current, branch, copy);
                 current = refill(copy, branch, room, group.shop, stream, slot);
                 return current;
             });
