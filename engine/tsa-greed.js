@@ -170,7 +170,7 @@
                 return stock[p.slot];
             }
             for (const choice of before) purchase(choice);
-            return Array.from({ length: count }, (_, i) => purchase(i ? selection.slot ?? selection : selection));
+            return Array.from({ length: count }, () => purchase(selection));
         };
     }
 

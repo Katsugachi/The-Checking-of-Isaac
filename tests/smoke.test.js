@@ -476,10 +476,19 @@ test('buying the alternate Sacred Orb affects Tainted Isaac refill previews and 
   assert.equal(initial.stock[2].cycle[0], 691);
   const forecast = initial.preview(choice, 8);
   assert.ok(forecast.every(p => data.items.items[p.item][2] >= 2));
-  const live = shop({ ...opts, purchases: { 4: [choice, 2, 2] } });
+  const live = shop({ ...opts, purchases: { 4: [choice, choice, choice] } });
   assert.equal(live.bought[0].item, 691);
   assert.deepEqual(live.stock[2], forecast[2]);
   assert.equal(initial.stock[2].item, 139);
+
+  // Here the fifth purchase is the alternate Sacred Orb.
+  const seed2 = 'B911 9V3E';
+  const secondShop = purchases => analyze(seed2, { ...opts, purchases }).floors[1].items.find(g => g.stock);
+  const repeated = secondShop().preview(choice, 6);
+  const replay = secondShop({ 2: Array(6).fill(choice) });
+  assert.equal(replay.bought[4].item, 691);
+  assert.equal(repeated[4].cycle[0], 356);
+  assert.deepEqual(repeated[5], replay.stock[2]);
 });
 
 test('Greed break search sees D20 on the second shop face', () => {
