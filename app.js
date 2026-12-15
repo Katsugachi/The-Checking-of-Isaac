@@ -58,6 +58,7 @@
     route: Array.from({ length: MAX_FLOOR }, () => 'main'),
     purchases: {},
     shopSlot: {},
+    greedViews: {},
     mode: null,
     result: null,
     timer: 0,
@@ -331,6 +332,7 @@
       $('guide').open = false;
       state.purchases = {};
       state.shopSlot = {};
+      state.greedViews = {};
       state.mode = $('hard').value;
     }
     if (!data.art) return;
@@ -533,10 +535,13 @@
       opt.value = wave.number - 1;
       waveSelect.appendChild(opt);
     }
+    const view = f.greed && state.greedViews[f.n];
+    if (view && waveSelect.options[view.wave]) waveSelect.value = view.wave;
     const display = id => {
       const room = rooms.find(r => r.id === id);
       if (!room) return;
       choice.value = id;
+      if (f.greed) state.greedViews[f.n] = { room: id, wave: waveSelect.value };
       waveSelect.hidden = !f.waves?.length || room.index !== 84;
       const wave = waveSelect.hidden ? null : f.waves[Number(waveSelect.value)];
       drawLayout(panel, f, room, wave);
@@ -545,7 +550,9 @@
       }
     };
     choice.onchange = waveSelect.onchange = () => display(Number(choice.value));
-    const initial = f.waves?.length ? rooms[0] : rooms.find(r => r.type === 1 && r.contents.enemies.length) || rooms.find(r => r.type === 5) || rooms[0];
+    const initial = (view && rooms.find(r => r.id === view.room)) ||
+      (f.waves?.length ? rooms[0] : rooms.find(r => r.type === 1 && r.contents.enemies.length)) ||
+      rooms.find(r => r.type === 5) || rooms[0];
     const bar = h('div', 'inspector-bar');
     bar.append(choice, waveSelect);
     box.append(bar, panel);
