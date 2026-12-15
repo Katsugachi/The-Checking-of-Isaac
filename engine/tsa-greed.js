@@ -1,0 +1,176 @@
+/* Repentance+ Greed layout and wave streams. The port loads mode 1 room
+ * tables (g0, g1, ...), separate from the legacy stage 18–25 layouts. */
+(function (root) {
+    'use strict';
+
+    const { rng, generator, roomConfig, run, layouts, spawn, items, floor: fl } = root.TSA;
+    const { RT } = items;
+    const WAVE_SHIFT = 8;
+    const TREASURE_STAGES = 5;
+    const ARENA_STAGES = 6;
+    const SHOP_INDEX = 70;
+    const FREE_TREASURE = 98;
+    const LOCKED_TREASURE = 85;
+
+    function arenaMap(seed, n) {
+        const map = new generator.LevelGenerator(seed);
+        map.allowedShapes = 1 << 1;
+        function add(index, type, shape = 1) {
+            const room = generator.makeRoom(index % 13, Math.floor(index / 13), shape);
+            room.type = type;
+            map.place(room);
+        }
+        if (n > ARENA_STAGES) {
+            add(84, RT.DEFAULT);
+            add(71, RT.BOSS);
+            add(45, RT.BOSS, 4);
+        } else {
+            add(84, RT.DEFAULT, 4);
+            add(SHOP_INDEX, RT.SHOP, 6);
+            if (n <= TREASURE_STAGES) {
+                add(FREE_TREASURE, RT.TREASURE);
+                add(LOCKED_TREASURE, RT.TREASURE);
+            }
+            add(83, RT.CURSE);
+            add(110, RT.GREED_EXIT);
+            // Place the secret room behind the first free, single-neighbour door
+            // in shuffled room order. Its door affects the other layout choices.
+            const order = map.rooms.map(room => room.id);
+            map.shuffle(order);
+            for (const id of order) {
+                const cell = map.candidates(id, true).find(c => map.neighborLinks(c.x, c.y) === 1);
+                if (cell) {
+                    cell.type = RT.SUPERSECRET;
+                    map.place(cell);
+                    break;
+                }
+            }
+        }
+        map.rebuildAllConnections();
+        return map.rooms;
+    }
+
+    function waves(level, config, stage, data, settings) {
+        const difficulties = [1, 1, 1, 5, 5, 5, 10, 10];
+        if (settings.greedier) difficulties.push(10);
+        const regular = difficulties.length;
+        difficulties.push(1, 5, 10);
+        return difficulties.map((difficulty, index) => {
+            const random = new rng.IsaacRNG(level.next(), WAVE_SHIFT);
+            const type = index < regular ? RT.CHALLENGE : RT.BOSS;
+            const entry = config.select({ stage, type, seed: random.next(), shape: 4,
+                minDifficulty: difficulty, maxDifficulty: difficulty, reduceWeight: false });
+            const contents = layouts.resolve(data, { stage, row: entry.index }, random.next(), settings, WAVE_SHIFT);
+            return { number: index + 1, variant: entry.variant, boss: type === RT.BOSS,
+                optional: index === difficulties.length - 1, contents };
+        });
+    }
+
+    function floor(r, n, data) {
+        const config = new roomConfig.RoomConfig(data);
+        const stageSeed = r.slotSeed(n);
+        const level = new rng.IsaacRNG(stageSeed, fl.LEVEL_SHIFT);
+        level.skip(2);
+        const rooms = arenaMap(level.next(), n);
+        const type = n <= 4 ? r.chapterType(n, n - 1) : 0;
+        const stage = 'g' + ([0, 1, 4, 7, 10, 14, 24, 25][n] + type);
+        const final = n > ARENA_STAGES;
+        const map = { n, stage: n, stageSeed, lane: 'greed', greed: true, greedier: r.s.greedier,
+            name: n <= 4 ? run.stageName(2 * n - 1, type, false).replace(/ I$/, '')
+                : ['Sheol', 'The Shop', 'Ultra Greed'][n - 5],
+            items: [], waves: [], boss: final ? { id: 62 } : null };
+        for (const room of rooms) {
+            const query = { stage: room.type === RT.DEFAULT || final ? stage : 'g0',
+                type: room.type, shape: room.shape, doors: room.doors };
+            if (room.type === RT.TREASURE) {
+                level.next(); // trinket roll, even without a trinket
+                query.subtype = 0;
+            }
+            if (final) {
+                if (room.id === 1) query.maxVariant = 999;
+                else query.minVariant = query.maxVariant = room.id === 2 ? 1000 : 0;
+            }
+            query.seed = final && room.id !== 1 ? stageSeed : level.next();
+            const entry = config.select(query);
+            room.config = entry;
+            room.variant = entry.variant;
+            room.subtype = entry.subtype;
+        }
+        map.rooms = rooms.map(room => {
+            room.seeds = fl.descriptorSeeds(level.next());
+            const rec = run.roomRecord(room);
+            if (rec.type === RT.TREASURE) rec.skipped = r._leftOut(map, rec);
+            return rec;
+        });
+        if (!final) map.waves = waves(level, config, stage, data, r.s);
+        return map;
+    }
+
+    // Each purchase advances the *room* stream, even if the next purchase
+    // uses a different slot. Preview branches must not drain the actual pools.
+    function refill(pools, supply, room, shop, random, slot) {
+        const initSeed = random.next();
+        random.next();
+        const itemSeed = rng.step(initSeed, spawn.ENTITY_SHIFT);
+        const pickup = spawn.shopSlotPickup(pools, room, shop.slots[slot], itemSeed, {});
+        pickup.slot = slot;
+        pickup.sale = shop.sale === slot;
+        pickup.price = spawn.shopPrice(pools, room, pickup, slot, shop.sale, {});
+        pickup.itemSeed = itemSeed;
+        if (pickup.variant === spawn.VARIANT.COLLECTIBLE) pickup.item = pickup.subtype;
+        layouts.resolveSupply(pickup, supply);
+        return pickup;
+    }
+
+    function buy(pickup, supply) {
+        if (pickup.item) supply.held.add(pickup.item);
+        if (pickup.item === 354) supply.trinkets.draw(); // Crack Jacks
+    }
+
+    function shopPlan(group, room, pools, supply, order) {
+        const random = new rng.IsaacRNG(room.seeds.spawn, spawn.SPAWN_SHIFT);
+        const live = group.pickups.slice();
+        group.bought = [];
+        for (const slot of order) {
+            if (!live[slot]) continue;
+            group.bought.push(live[slot]);
+            buy(live[slot], supply);
+            live[slot] = refill(pools, supply, room, group.shop, random, slot);
+        }
+        group.stock = live;
+        const atShop = pools.clone();
+        const supplies = layouts.forkSupplies(supply);
+        group.preview = (slot, count) => {
+            const copy = atShop.clone();
+            const branch = layouts.forkSupplies(supplies);
+            const stream = random.clone();
+            let current = live[slot];
+            return Array.from({ length: count }, () => {
+                buy(current, branch);
+                current = refill(copy, branch, room, group.shop, stream, slot);
+                return current;
+            });
+        };
+    }
+
+    function visit(f, pools, data, supply, settings) {
+        pools.ctx.stage = f.n;
+        // Free (boss pool) room first, then the locked room, then the shop.
+        const order = f.rooms.filter(room => room.type !== RT.SHOP).concat(f.rooms.filter(room => room.type === RT.SHOP));
+        for (const room of order) {
+            const { spawns } = layouts.entries(data, room.stage, room.row);
+            const rec = { ...room, spawns, greedSecondTreasure: room.index === FREE_TREASURE };
+            const pickups = spawn.roomPickups(room.skipped ? pools.clone() : pools, rec, room.seeds.spawn);
+            if (!pickups.length) continue;
+            f.items.push({ room: room.id, type: room.type, pickups, shop: pickups.shop, skipped: room.skipped });
+        }
+        layouts.populate(f, data, supply);
+        const group = f.items.find(group => group.type === RT.SHOP);
+        if (group) {
+            const room = f.rooms[group.room];
+            shopPlan(group, room, pools, supply, settings.purchases[f.n] || []);
+        }
+    }
+
+    root.TSA.greed = { floor, visit };
+})(typeof self !== 'undefined' ? self : globalThis);

@@ -43,6 +43,7 @@
     20: { key: 'chestroom', name: 'Vault', short: 'V' },
     21: { key: 'dice', name: 'Dice Room', short: 'D6' },
     22: { key: 'blackmarket', name: 'Black Market', short: 'BM' },
+    23: { key: 'exit', name: 'Exit' },
     24: { key: 'planetarium', name: 'Planetarium', short: 'P' },
     29: { key: 'ultrasecret', name: 'Ultra Secret Room', short: 'U?', hidden: true },
   };
@@ -55,7 +56,9 @@
   const data = {};
   const state = {
     route: Array.from({ length: MAX_FLOOR }, () => 'main'),
-    selectedRoom: null,
+    purchases: {},
+    shopSlot: {},
+    mode: null,
     result: null,
     timer: 0,
     save: null,
@@ -98,6 +101,7 @@
 
   async function loadData() {
     const files = {
+      layouts: 'data/tsa-layouts.json',
       rooms: 'data/tsa-rooms.json',
       itemsData: 'data/tsa-items-data.json',
       pickups: 'data/tsa-pickups-data.json',
@@ -248,7 +252,9 @@
       seedText: normalized,
       seed,
       character,
-      hard: $('hard').value === 'true',
+      hard: $('hard').value === 'true' || $('hard').value === 'greedier',
+      greed: $('hard').value.startsWith('greed'),
+      greedier: $('hard').value === 'greedier',
       unlocks: $('unlocks').value,
       keys: clampInt($('keys').value, 0, 99),
       coins: clampInt($('coins').value, 0, 999),
@@ -270,6 +276,9 @@
   function settingsFor(c) {
     const plain = {
       hard: c.hard,
+      greed: c.greed,
+      greedier: c.greedier,
+      purchases: state.purchases,
       unlocks: c.unlocks,
       character: c.character,
       keys: c.keys,
@@ -298,6 +307,9 @@
 
   function clearResults(label) {
     state.result = null;
+    $('guide').open = false;
+    $('guide').hidden = true;
+    clear($('guide-body'));
     $('run-title').textContent = label;
     $('run-subtitle').textContent = 'Generation withheld until the invalid constraint is corrected.';
     clear($('floor-nav'));
@@ -308,6 +320,15 @@
 
   function update() {
     const c = readConstraints();
+    document.querySelector('.route-switch').hidden = c.greed;
+    $('route-grid').hidden = c.greed;
+    if (c.seed !== state.lastSeed || state.mode !== $('hard').value) {
+      $('guide').open = false;
+      state.purchases = {};
+      state.shopSlot = {};
+      state.mode = $('hard').value;
+    }
+    if (!data.layouts) return;
     if (!c.seed) {
       clearResults(c.seedText ? 'Invalid seed' : '');
       if (c.seedText) showNotice('Enter a valid eight-character Isaac seed. The checksum character is validated by the game encoding.');
@@ -328,6 +349,7 @@
     try {
       const route = state.route.slice();
       const result = TSA.analysis.analyze(c.seed, {
+        layouts: data.layouts,
         rooms: data.rooms,
         items: data.itemsData,
         eden: data.eden,
@@ -335,7 +357,7 @@
       }, settingsFor(c), route, {
         deals: true,
         drops: false,
-        planetariums: true,
+        planetariums: !c.greed,
         rerolls: 0,
       });
       result.route = route;
@@ -364,7 +386,7 @@
   function renderLedger(c) {
     const rows = [
       ['exact', `seed ${c.seedText || 'invalid'}`],
-      ['exact', `${characterName(c.character)}, ${c.hard ? 'Hard' : 'Normal'}, ${c.unlocks === 'all' ? 'all unlocks' : 'fresh unlocks'}`],
+      ['exact', `${characterName(c.character)}, ${$('hard').selectedOptions[0].textContent}, ${c.unlocks === 'all' ? 'all unlocks' : 'fresh unlocks'}`],
       ['exact', `route ${state.route.map(x => x === 'alt' ? 'A' : 'M').join('')}`],
       ['dependent', `${c.coins} coins, ${c.keys} keys, luck ${c.luck}`],
       ['dependent', `${c.fullHealth ? 'full health' : 'not full health'}${c.lowHealth ? ', low health' : ''}`],
@@ -391,7 +413,8 @@
     const seedText = TSA.rng.seedToString(c.seed);
     $('run-title').textContent = seedText;
     const xlCount = result.floors.filter(f => f.xl).length;
-    $('run-subtitle').textContent = `${characterName(c.character)} · ${c.hard ? 'Hard' : 'Normal'} · ${c.unlocks === 'all' ? 'all unlocks' : c.unlocks === 'save' ? 'save unlocks' : 'fresh unlocks'}${xlCount ? ` · ${xlCount} XL` : ''}`;
+    $('run-subtitle').textContent = `${characterName(c.character)} · ${$('hard').selectedOptions[0].textContent} · ${c.unlocks === 'all' ? 'all unlocks' : c.unlocks === 'save' ? 'save unlocks' : 'fresh unlocks'}${xlCount ? ` · ${xlCount} XL` : ''}`;
+    renderGuide(c, result);
     renderFloorNav(result);
     renderEden(c, result);
     const list = clear($('floors'));
@@ -436,6 +459,177 @@
     panel.appendChild(h('span', 'muted', `${result.eden.hearts.red} red / ${result.eden.hearts.soul} soul · ${result.eden.coins}¢ · ${result.eden.keys} keys · ${result.eden.bombs} bombs`));
   }
 
+  function renderGuide(c, result) {
+    const panel = $('guide');
+    panel.hidden = false;
+    const body = clear($('guide-body'));
+    const guide = TSA.guide.evaluate(result, c, { items: data.itemsData, layouts: data.layouts }, bossName);
+    body.appendChild(h('strong', '', guide.score + '/5 · ' + guide.label));
+    body.appendChild(h('p', 'muted', 'Estimate assuming the purchases and room visits below. 1 is a free win and 5 is very hard.'));
+    for (const reason of guide.reasons) body.appendChild(h('p', '', reason));
+    const steps = h('dl', 'steps');
+    for (const step of guide.steps) {
+      steps.append(h('dt', '', step.name), h('dd', '', step.advice.join(' ')));
+    }
+    body.appendChild(steps);
+  }
+
+  function roomTitle(f, room) {
+    let title = roomType(room.type, room.subtype).name;
+    if (room.index === 84 && room.type === 1) title = f.waves?.length ? 'Arena' : 'Start';
+    if (f.greed && room.type === 4) title = room.index === 98 ? 'Free treasure' : 'Locked treasure';
+    if (f.greed && room.type === 8) title = 'Secret Room';
+    return TSA.guide.roomLabel(room) + ' · ' + title;
+  }
+
+  function drawLayout(panel, room, wave) {
+    const { enemies, obstacles, pickups } = room.contents;
+    const mobs = wave ? wave.contents.enemies : enemies;
+    const groups = [...new Set(mobs.map(e => e.name))];
+    const [width, height] = TSA.geo.DIMENSIONS[room.shape];
+    const cols = width * 13;
+    const rows = height * 7;
+    const size = 32;
+    const canvas = h('canvas', 'layout');
+    canvas.width = cols * size;
+    canvas.height = rows * size;
+    canvas.setAttribute('aria-label', 'Spawn positions in ' + TSA.guide.roomLabel(room));
+    const ctx = canvas.getContext('2d');
+    ctx.scale(size, size);
+    function square(x, y, colour, gap) {
+      ctx.fillStyle = colour;
+      ctx.fillRect(x + gap, y + gap, 1 - gap * 2, 1 - gap * 2);
+    }
+    for (const [dx, dy] of TSA.geo.OFFSETS[room.shape]) {
+      for (let y = 0; y < 7; y++) {
+        for (let x = 0; x < 13; x++) {
+          if ([2, 7].includes(room.shape) && (y < 2 || y > 4)) continue;
+          if ([3, 5].includes(room.shape) && (x < 4 || x > 8)) continue;
+          square(x + dx * 13, y + dy * 7, '#30251f', 0.02);
+        }
+      }
+    }
+    for (const { x, y, type } of obstacles) {
+      const colour = type === 3000 ? '#090807' : type === 33 ? '#ec803c' : '#715e4f';
+      square(x, y, colour, type === 3000 ? 0 : 0.09);
+    }
+    for (const p of pickups) square(p.x, p.y, '#d0aa55', 0.25);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 0.64px sans-serif';
+    for (const e of mobs) {
+      ctx.fillStyle = '#bc4334';
+      ctx.beginPath();
+      ctx.arc(e.x + 0.5, e.y + 0.5, 0.47, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(String(groups.indexOf(e.name) + 1), e.x + 0.5, e.y + 0.54);
+    }
+    clear(panel).appendChild(canvas);
+    const legend = h('div', 'legend');
+    for (const [i, name] of groups.entries()) {
+      const points = mobs.filter(e => e.name === name);
+      const label = h('span', '', (i + 1) + ' · ' + name + (points.length > 1 ? ' ×' + points.length : ''));
+      label.title = points.map(p => '(' + p.x + ', ' + p.y + ')').join(' ');
+      legend.appendChild(label);
+    }
+    if (!groups.length) legend.appendChild(h('span', 'muted', 'No enemy spawns'));
+    if (pickups.length) legend.appendChild(h('span', 'gold', 'Pickups ×' + pickups.length));
+    panel.appendChild(legend);
+  }
+
+  function roomInspector(f) {
+    const box = h('section', 'inspector');
+    const choice = h('select');
+    choice.setAttribute('aria-label', f.name + ' room layout');
+    const waveSelect = h('select');
+    waveSelect.setAttribute('aria-label', f.name + ' wave');
+    const panel = h('div', 'room-view');
+    const rooms = f.rooms.filter(room => room.contents);
+    for (const room of rooms) {
+      const opt = h('option', '', roomTitle(f, room));
+      opt.value = room.id;
+      choice.appendChild(opt);
+    }
+    for (const wave of f.waves || []) {
+      const prefix = wave.optional ? 'Deal wave' : wave.boss ? 'Boss wave' : 'Wave';
+      const opt = h('option', '', prefix + ' ' + wave.number);
+      opt.value = wave.number - 1;
+      waveSelect.appendChild(opt);
+    }
+    const display = id => {
+      const room = rooms.find(r => r.id === id);
+      if (!room) return;
+      choice.value = id;
+      waveSelect.hidden = !f.waves?.length || room.index !== 84;
+      const wave = waveSelect.hidden ? null : f.waves[Number(waveSelect.value)];
+      drawLayout(panel, room, wave);
+      for (const cell of box.closest('article')?.querySelectorAll('[data-room]') || []) {
+        cell.classList.toggle('selected', Number(cell.dataset.room) === id);
+      }
+    };
+    choice.onchange = waveSelect.onchange = () => display(Number(choice.value));
+    const initial = f.waves?.length ? rooms[0] : rooms.find(r => r.type === 1 && r.contents.enemies.length) || rooms.find(r => r.type === 5) || rooms[0];
+    const bar = h('div', 'inspector-bar');
+    bar.append(choice, waveSelect);
+    box.append(bar, panel);
+    return { box, display, initial };
+  }
+
+  function restocks(f, group) {
+    const details = h('details', 'restocks');
+    details.appendChild(h('summary', '', 'Replenishments'));
+    const tools = h('div', 'stock-controls');
+    const choice = h('select');
+    choice.setAttribute('aria-label', f.name + ' shop slot');
+    for (const p of group.stock) {
+      const opt = h('option', '', (p.slot + 1) + ' · ' + (p.item ? itemName(p.item) : supplyName(p)));
+      opt.value = p.slot;
+      choice.appendChild(opt);
+    }
+    choice.value = state.shopSlot[f.n] ?? 2;
+    function changeOrder(undo) {
+      const order = state.purchases[f.n] ||= [];
+      state.shopSlot[f.n] = choice.value;
+      if (undo) order.pop();
+      else order.push(Number(choice.value));
+      const offset = details.getBoundingClientRect().top;
+      update();
+      const next = document.querySelector('#floor-' + f.n + ' .restocks');
+      if (!next) return;
+      next.open = true;
+      next.querySelector('select').focus({ preventScroll: true });
+      window.scrollBy(0, next.getBoundingClientRect().top - offset);
+    }
+    const buy = h('button', '', 'Buy');
+    buy.onclick = () => changeOrder(false);
+    const undo = h('button', '', 'Undo');
+    undo.disabled = !group.bought.length;
+    undo.onclick = () => changeOrder(true);
+    tools.append(choice, buy, undo);
+    details.appendChild(tools);
+    if (group.bought.length) {
+      const order = group.bought.map(p => p.slot + 1).join(' → ');
+      details.appendChild(h('div', 'muted', 'Slots bought · ' + order));
+    }
+    details.appendChild(h('p', 'muted', 'Next drops if you keep buying this slot. Buy updates all later stock.'));
+    const list = h('ol');
+    const more = h('button', '', 'Show 10 more');
+    const show = count => {
+      clear(list);
+      for (const p of group.preview(Number(choice.value), count)) {
+        const li = h('li');
+        li.appendChild(itemVisual(p, pickupMeta(p)));
+        list.appendChild(li);
+      }
+    };
+    choice.onchange = () => show(10);
+    more.onclick = () => show(list.children.length + 10);
+    details.ontoggle = () => { if (details.open && !list.children.length) show(10); };
+    details.append(list, more);
+    return details;
+  }
+
   function renderFloor(f) {
     const card = h('article', 'floor-card');
     card.id = `floor-${f.n}`;
@@ -448,16 +642,30 @@
     card.appendChild(heading);
 
     const mapWrap = h('div', 'map-wrap');
-    mapWrap.appendChild(renderMap(f));
-    card.appendChild(mapWrap);
+    const inspector = roomInspector(f);
+    mapWrap.appendChild(renderMap(f, inspector.display));
+    card.append(mapWrap, inspector.box);
+    inspector.display(inspector.initial?.id);
 
     const details = h('div', 'floor-details');
-    details.appendChild(renderBossBlock(f));
-    details.appendChild(renderTreasureBlock(f));
-    details.appendChild(renderDealBlock(f, 'devil'));
-    details.appendChild(renderDealBlock(f, 'angel'));
-    details.appendChild(renderShopBlock(f));
-    details.appendChild(renderOtherBlock(f));
+    if (f.waves?.length) {
+      const bosses = block('Boss waves');
+      for (const wave of f.waves.filter(w => w.boss)) {
+        const names = [...new Set(wave.contents.enemies.map(e => e.name))];
+        bosses.appendChild(h('div', '', wave.number + ' · ' + names.join(' + ') + (wave.optional ? ' (optional)' : '')));
+      }
+      details.appendChild(bosses);
+    } else if (f.greed) {
+      const boss = block('Boss');
+      boss.appendChild(h('div', '', f.greedier ? 'Ultra Greed → Ultra Greedier' : 'Ultra Greed'));
+      details.appendChild(boss);
+    } else {
+      details.appendChild(renderBossBlock(f));
+    }
+    if (!f.greed || f.n <= 5) details.appendChild(renderTreasureBlock(f));
+    if (!f.greed) details.append(renderDealBlock(f, 'devil'), renderDealBlock(f, 'angel'));
+    if (!f.greed || f.n <= 6) details.appendChild(renderShopBlock(f));
+    if (!f.greed || f.items.some(g => g.type !== 2 && g.type !== 4)) details.appendChild(renderOtherBlock(f));
     card.appendChild(details);
     return card;
   }
@@ -497,16 +705,22 @@
     return [x, y, TSA.geo.DIMENSIONS[shape][0] * 36, TSA.geo.DIMENSIONS[shape][1] * 32];
   }
 
-  function renderMap(f) {
+  function renderMap(f, selectRoom) {
     const grid = h('div', 'map-grid');
-    grid.setAttribute('role', 'img');
+    grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', `${f.name} room map`);
     const cells = new Map();
     const startRoom = f.rooms.find(r => occupies(r, 6, 6)) || f.rooms.find(r => r.distance === 0);
     for (const room of f.rooms) {
       for (const [x, y] of TSA.geo.cells(room.x, room.y, room.shape)) cells.set(y * 13 + x, room);
     }
-    for (let i = 0; i < 169; i++) {
+    const xs = Array.from(cells.keys(), i => i % 13);
+    const ys = Array.from(cells.keys(), i => Math.floor(i / 13));
+    const left = Math.min(...xs);
+    const right = Math.max(...xs);
+    grid.style.gridTemplateColumns = 'repeat(' + (right - left + 1) + ', 36px)';
+    for (let i = Math.min(...ys) * 13; i < (Math.max(...ys) + 1) * 13; i++) {
+      if (i % 13 < left || i % 13 > right) continue;
       const room = cells.get(i);
       if (!room) {
         grid.appendChild(h('div', 'map-cell empty'));
@@ -517,9 +731,20 @@
       const rt = roomType(room.type, room.subtype);
       const isStart = startRoom && room.id === startRoom.id;
       const cell = h('div', `map-cell ${isStart ? 'start' : ''} ${rt.hidden ? 'secret' : ''} ${room.skipped ? 'skipped' : ''}`);
-      cell.title = `${rt.name}${isStart ? ' · start' : ''}`;
+      cell.dataset.room = room.id;
+      cell.title = roomTitle(f, room);
+      cell.classList.add('clickable');
+      cell.setAttribute('role', 'button');
+      cell.setAttribute('aria-label', cell.title);
+      cell.tabIndex = 0;
+      cell.addEventListener('keydown', ev => {
+        if (ev.key !== 'Enter' && ev.key !== ' ') return;
+        ev.preventDefault();
+        cell.click();
+      });
       const tileX = room.x + (room.shape === TSA.geo.SHAPE.LTL ? 1 : 0);
-      if (tileX === x && room.y === y) {
+      if (tileX !== x || room.y !== y) cell.tabIndex = -1;
+      else {
         const frame = roomTileFrame(room.shape, isStart ? 'current' : 'unvisited');
         const tile = h('div', 'map-tile');
         tile.style.left = `${(room.x - tileX) * 36}px`;
@@ -544,16 +769,10 @@
       if (room.type === 4) {
         const key = TSA.run.treasureKey(f.n, f.lane, room.index);
         cell.dataset.treasureKey = key;
-        cell.classList.add('clickable');
-        cell.tabIndex = 0;
-        cell.setAttribute('role', 'button');
-        cell.addEventListener('keydown', ev => {
-          if (ev.key !== 'Enter' && ev.key !== ' ') return;
-          ev.preventDefault();
-          state.focusTreasure = key;
-          cell.click();
-        });
+        cell.title += ' · toggle visit';
+        cell.setAttribute('aria-label', cell.title);
         cell.addEventListener('click', () => {
+          state.focusTreasure = key;
           const baseline = $('enterTreasureRooms').checked;
           const currentlyEntered = state.enteredTreasure.has(key) || (!state.skippedTreasure.has(key) && baseline);
           const nextEntered = !currentlyEntered;
@@ -562,6 +781,8 @@
           if (nextEntered !== baseline) (nextEntered ? state.enteredTreasure : state.skippedTreasure).add(key);
           update();
         });
+      } else {
+        cell.addEventListener('click', () => selectRoom(room.id));
       }
       grid.appendChild(cell);
     }
@@ -597,6 +818,7 @@
   }
 
   function supplyName(p) {
+    if (p.name) return p.name;
     if (p.variant === 10) return ['Pickup', 'Red heart', 'Half red heart', 'Soul heart', 'Eternal heart', 'Double red heart'][p.subtype] || `Heart ${p.subtype}`;
     if (p.variant === 20) return ['Pickup', 'Penny', 'Nickel', 'Dime'][p.subtype] || `Coin ${p.subtype}`;
     if (p.variant === 30) return p.subtype === 2 ? 'Key ring' : 'Key';
@@ -662,6 +884,7 @@
     }
     for (const group of treasures) {
       const notes = [];
+      if (f.greed) notes.push(f.rooms[group.room].index === 98 ? 'free' : 'locked');
       if (group.choice) notes.push('choose one');
       if (group.moreOptions) notes.push('More Options');
       if (group.skipped) notes.push('skipped branch');
@@ -695,7 +918,16 @@
     }
     for (const group of groups) {
       if (group.encounter) box.appendChild(h('div', '', group.encounter));
-      else box.appendChild(itemRows(group.pickups, { includeSupplies: true, empty: 'None' }));
+      else if (group.stock) {
+        box.classList.add('greed-stock');
+        const stock = h('div', 'stock-list');
+        for (const p of group.stock) {
+          const row = itemVisual(p, pickupMeta(p));
+          row.prepend(h('span', 'muted', p.slot + 1));
+          stock.appendChild(row);
+        }
+        box.append(stock, restocks(f, group));
+      } else box.appendChild(itemRows(group.pickups, { includeSupplies: true, empty: 'None' }));
     }
     return box;
   }

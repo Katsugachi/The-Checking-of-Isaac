@@ -168,6 +168,12 @@
             slots = shuffleWith(r, ANGEL_SHOP_KINDS.slice());
             slots[ANGEL_FORCED_SLOT] = SLOT.ROOM_POOL;
             sale = saleSlot(r, x => x.next() % SALE_SLOT_RANGE);
+        } else if (ctx.greed && room.type === RT.SHOP) {
+            const kinds = [SLOT.KEY, SLOT.BOMB, SLOT.HEART, SLOT.SOUL_HEART, SLOT.ROOM_POOL,
+                SLOT.TREASURE_POOL, SLOT.LIL_BATTERY, SLOT.PILL, SLOT.CARD, SLOT.TRINKET];
+            slots = [SLOT.KEY, SLOT.HEART, SLOT.ROOM_POOL, SLOT.BOSS_POOL];
+            while (slots.length < SHOP_SLOTS) slots.push(kinds[r.randomInt(kinds.length)]);
+            sale = saleSlot(r, x => x.randomInt(SHOP_SLOTS));
         } else if (room.type === RT.SHOP && room.subtype - KEEPER_SHOP_SUBTYPE_MIN >= 0 &&
             room.subtype - KEEPER_SHOP_SUBTYPE_MIN < KEEPER_SHOP_SUBTYPE_SPAN) {
             const list = shuffleWith(r, KEEPER_SHOP_KINDS.slice());
@@ -293,7 +299,7 @@
      * includeAll: also list the other pickups the layout's weighted entries chose – chests, coins, …).
      * Returns [{ spawn, x, y, type, variant, subtype, initSeed, itemSeed, item, pool, price, slot, sale }]. */
     function roomPickups(pools, roomIn, spawnSeed, ctx) {
-        ctx = Object.assign({ unlocked: pools.ctx.unlocked, devilsCrown: pools.ctx.devilsCrown }, ctx || {});
+        ctx = Object.assign({ greed: pools.ctx.greed, unlocked: pools.ctx.unlocked, devilsCrown: pools.ctx.devilsCrown }, ctx || {});
         const room = normRoom(roomIn);
         if (ctx.devilsCrown && room.type === RT.TREASURE) room.devilTreasure = true;
         pools.resetRoomBlacklist();                          // Room::Init → ItemPool::ResetRoomBlacklist
@@ -447,7 +453,7 @@
 
     const spawn = {
         roomPickups, bossReward, shopInit, shopPrice, pickEntry, spawnSeeds, awardSeed, shopLevel, roomRecord, cycleItems,
-        SLOT, VARIANT, BOSS, ITEM, SPAWN_SHIFT, ENTITY_SHIFT, AWARD_FROM_SPAWN_SHIFT, AWARD_SHIFT,
+        shuffleWith, shopSlotPickup, SLOT, VARIANT, BOSS, ITEM, SPAWN_SHIFT, ENTITY_SHIFT, AWARD_FROM_SPAWN_SHIFT, AWARD_SHIFT,
     };
 
     const ns = root.TSA || (root.TSA = {});

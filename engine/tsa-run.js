@@ -136,12 +136,16 @@
                 const type = (this.slotSeed(n) & 2) === 0 && u(ALT_B_ACH[chapter]) ? 5 : 4;
                 return { stage, type };
             }
+            return { stage: n, type: this.chapterType(n, (n - 1) >> 1) };
+        }
+
+        chapterType(n, chapter) {
+            const u = this.s.unlocked;
             const seed = this.slotSeed(n);
-            const chapter = (n - 1) >> 1;
             let type = 0;
             if ((seed & 1) === 0 && (!WOTL_ACH[chapter] || u(WOTL_ACH[chapter]))) type = 1;
             if (seed % 3 === 0 && u(AB_ACH[chapter])) type = 2;
-            return { stage: n, type };
+            return type;
         }
 
         /* floor n on a lane – generates it (must follow the previous floor of the route). opts: { forcePlanetarium }
@@ -291,7 +295,7 @@
         return `${n}${lane === 'alt' ? 'a' : 'm'}${index}`;
     }
 
-    const run = { create, Run, stageName, treasureKey, DEFAULT_SETTINGS, ACH, MAX_FLOOR };
+    const run = { create, Run, roomRecord, stageName, treasureKey, DEFAULT_SETTINGS, ACH, MAX_FLOOR };
 
     const ns = root.TSA || (root.TSA = {});
     ns.run = run;

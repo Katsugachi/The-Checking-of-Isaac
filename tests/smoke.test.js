@@ -6,12 +6,13 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const rng = require(path.join(root, 'engine/tsa-rng.js'));
-for (const mod of ['geometry', 'generator', 'roomconfig', 'bosspool', 'floor', 'run', 'eden', 'items', 'spawn', 'reroll', 'deals', 'analysis']) {
+for (const mod of ['geometry', 'generator', 'roomconfig', 'bosspool', 'floor', 'run', 'eden', 'items', 'spawn', 'layouts', 'greed', 'guide', 'reroll', 'deals', 'analysis']) {
   require(path.join(root, `engine/tsa-${mod}.js`));
 }
 const analysis = require(path.join(root, 'engine/tsa-analysis.js'));
 
 const data = {
+  layouts: require(path.join(root, 'data/tsa-layouts.json')),
   rooms: require(path.join(root, 'data/tsa-rooms.json')),
   items: require(path.join(root, 'data/tsa-items-data.json')),
   eden: require(path.join(root, 'data/tsa-eden-data.json')),
@@ -111,7 +112,7 @@ test('Lazarus Hard Caves II matches the observed 4GBJ YWQZ room footprints and c
 test('4GBJ YWQZ shop stock and Greed encounters match six J460 floor visits', () => {
   const { floors } = analyze('4GBJYWQZ', { character: 8, hard: true, unlocks: 'none' });
   // Entered each shop and secret room as Lazarus with no purchases or donations.
-  // The checker forecasts the supply category for random pills and cards.
+  // Compare supply categories here. J460 subtype captures are checked below.
   const shops = floors.slice(0, 6).map(f => {
     const shop = f.items.find(group => group.type === 2);
     return shop.pickups.map(p => [p.variant, p.item || 0, p.price]);
@@ -129,4 +130,94 @@ test('4GBJ YWQZ shop stock and Greed encounters match six J460 floor visits', ()
     return [f.stage, room.index, room.type, group.encounter, room.greedLayout.variant];
   }));
   assert.deepEqual(encounters, [[4, 164, 2, 'Greed', 2043], [5, 109, 7, 'Super Greed', 2140]]);
+});
+
+// J460 reference runs used a fresh Isaac save. The Greedier fixture enables
+// only achievement 341 to expose the mode in the character menu.
+test('Normal and Hard use the port’s locked boss and enemy replacements', () => {
+  const normal = analyze('892W KQEH', { unlocks: 'none' }).floors[0];
+  const hard = analyze('7T7H FYYQ', { unlocks: 'none', hard: true }).floors[0];
+  assert.deepEqual([normal.boss.id, hard.boss.id], [1, 13]);
+  const positions = (floor, index) => floor.rooms.find(r => r.index === index)
+    .contents.enemies.map(e => [e.name, e.x, e.y]);
+  assert.deepEqual(positions(normal, 71), [
+    ['Fatty', 2, 1], ['Horf', 0, 2], ['Fatty', 4, 2],
+    ['Horf', 0, 4], ['Fatty', 4, 4], ['Fatty', 2, 5],
+  ]);
+  assert.deepEqual(positions(hard, 83), [['Fly', 6, 2], ['Fly', 6, 4]]);
+  assert.deepEqual(positions(hard, 109).map(p => p[1]), [4, 6, 8, 17, 19, 21]);
+  assert.equal(normal.items.find(g => g.type === 2).pickups[1].name, 'X - Wheel of Fortune');
+});
+
+function stock(floors) {
+  return floors.slice(0, 6).map(floor => floor.items.find(g => g.type === 2)
+    .pickups.map(p => p.item || [p.variant, p.subtype]));
+}
+
+test('Greed matches the seven J460 maps and all shop slots after buying four items', () => {
+  const { floors } = analyze('ZZ0A ZAVN', { greed: true, unlocks: 'none', purchases: { 1: [2, 2, 2, 2] } });
+  assert.deepEqual(floors.map(f => f.rooms.map(r => r.variant)), [
+    [1011, 7, 7, 6, 22, 4, 24], [2002, 3, 0, 7, 1, 11, 4], [3000, 14, 2, 7, 14, 11, 16],
+    [4008, 15, 4, 6, 16, 0, 20], [5001, 6, 7, 11, 17, 11, 15], [6006, 20, 23, 25, 4], [0, 5, 1000],
+  ]);
+  assert.deepEqual(floors.map(f => f.rooms.at(-1).index), [86, 82, 69, 86, 69, 85, 45]);
+  assert.deepEqual(floors[0].waves.slice(0, 6).map(w => w.variant), [45, 13, 13, 90, 91, 67]);
+  assert.equal(floors[0].waves.length, 11);
+  assert.deepEqual(floors[0].items.filter(g => g.type === 4).map(g => g.pickups[0].item), [255, 269]);
+  const shop = floors[0].items.find(g => g.type === 2);
+  assert.deepEqual(shop.bought.map(p => p.item), [451, 251, 137, 147]);
+  assert.equal(shop.stock[2].item, 483);
+  assert.deepEqual(stock(floors), [
+    [[30, 1], [10, 1], 451, 12, [300, 20], 578],
+    [[30, 1], [10, 1], 487, 730, 200, 566],
+    [[30, 1], [10, 1], 478, 346, 604, [90, 1]],
+    [[30, 1], [10, 1], 380, 143, [300, 14], 247],
+    [[30, 1], [10, 1], 624, 219, [350, 109], [30, 1]],
+    [[30, 1], [10, 1], 285, 456, [90, 1], 116],
+  ]);
+});
+
+test('Greedier previews are isolated from purchases, subsequent shops and one another', () => {
+  const settings = { greedier: true, unlocks: 'none' };
+  const { floors } = analyze('BNY0 GH09', settings, 'alt');
+  const shop = floors[0].items.find(g => g.type === 2);
+  assert.equal(floors.length, 7);
+  assert.equal(floors[0].waves.length, 12);
+  assert.equal(floors[0].waves.at(-1).optional, true);
+  assert.equal(shop.stock[1].price, 2);
+  assert.deepEqual(shop.preview(3, 3).map(p => p.item), [354, 218, 198]);
+  shop.preview(2, 20);
+  assert.deepEqual(shop.preview(3, 3).map(p => p.item), [354, 218, 198]);
+  assert.equal(shop.stock[3].item, 345);
+  const actual = analyze('BNY0 GH09', { ...settings, purchases: { 1: [3, 3, 3] } });
+  assert.deepEqual(stock(actual.floors), [
+    [[30, 1], [10, 1], 75, 345, [40, 1], [40, 1]],
+    [[30, 1], [10, 1], 478, 195, [40, 1], [40, 1]],
+    [[30, 1], [10, 1], 604, 624, [350, 94], 248],
+    [[30, 1], [10, 1], 199, 51, 473, [10, 3]],
+    [[30, 1], [10, 1], 208, 16, [40, 1], [10, 1]],
+    [[30, 1], [10, 1], 380, 438, 76, 487],
+  ]);
+});
+
+test('all-unlocked Burning Basement has the observed pill colours, effects and restocks', () => {
+  const { floors } = analyze('C1CK KWDX', { greed: true });
+  assert.equal(floors[0].name, 'Burning Basement');
+  const shop = floors[0].items.find(g => g.type === 2);
+  assert.deepEqual(shop.stock.slice(4).map(p => [p.subtype, p.effect]), [[11, 36], [5, 7]]);
+  assert.deepEqual(shop.preview(4, 5).map(p => p.subtype), [7, 13, 13, 13, 3]);
+});
+
+test('guide is deterministic and explains a repeatable Greed economy and an early synergy', () => {
+  const settings = { greed: true, pickups: [{ item: 286, floor: 1 }, { item: 210, floor: 1 }, { item: 170, floor: 1 }] };
+  const run = analyze('ZZ0A ZAVN', settings);
+  const shop = run.floors[0].items.find(g => g.type === 2);
+  shop.stock = [{ variant: 300, subtype: 24 }, { variant: 90, price: 5 }];
+  const evaluate = () => TSA.guide.evaluate(run, settings, data, String);
+  const guide = evaluate();
+  assert.deepEqual(guide, evaluate());
+  assert.equal(guide.score, 1);
+  assert.match(guide.reasons.join(' '), /Blank Card, 2 of Diamonds/);
+  assert.match(guide.reasons.join(' '), /Gnawed Leaf/);
+  assert.match(guide.steps[0].advice.join(' '), /wall at .*secret room/);
 });
