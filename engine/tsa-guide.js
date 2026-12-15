@@ -396,7 +396,10 @@
         }
         const priority = p => quality(p) + (carries.has(p.item) ? 3 : 0) + (protection.has(p.item) ? 1 : 0)
             + (earlyUpgrades.has(p.item) ? 1 : 0) - (risky.has(p.item) ? 3 : 0);
-        let activeItem = result.held.find(id => active(id) && character < 21 && id !== 584);
+        // Tainted characters' fixed actives use the pocket, but Eden's
+        // rolled active and Eden's Blessing use the normal active slot.
+        const pocket = character >= 21 ? root.TSA.analysis.startItems(character, settings.unlocked) : [];
+        let activeItem = result.held.find(id => active(id) && !pocket.includes(id) && !(character === 18 && id === 584));
         let earlySacredHeart = false;
         let rerollScored = false;
         const mentionedPills = new Set();

@@ -486,3 +486,8 @@ test('Greed break search sees D20 on the second shop face', () => {
   const guide = walkthrough('B911 8NWM', { character: 21, greed: true });
   assert.match(guide.steps[0].advice.join(' '), /slot 4 × 1 for D20 .*alternate/);
 });
+
+test('Tainted Eden can use a starting D20 with a battery shop', () => {
+  const guide = walkthrough('B911 6SS3', { character: 30, greed: true });
+  assert.match(guide.steps.flatMap(s => s.advice).join(' '), /Use D20, recharge/);
+});
