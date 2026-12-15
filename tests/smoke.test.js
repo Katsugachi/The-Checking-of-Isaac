@@ -260,3 +260,20 @@ test('room art covers named spawns and seeded shop machines', () => {
   assert.deepEqual([machine.x, machine.y, machine.variant], [3, 0, 8]);
   assert.ok(frames['6.8']);
 });
+
+test('Downpour 444 joins the fissure to its neighbouring pit tiles', () => {
+  require('../room-art.js');
+  const frames = require('../assets/ui/room-art.json');
+  const room = { stage: 27, row: 444, shape: 1, seeds: { decoration: 1 } };
+  room.contents = TSA.layouts.resolve(data.layouts, room, 1, analysis.settingsFrom({ unlocks: 'all' }));
+  const tiles = new Map();
+  const ctx = {
+    save() {}, restore() {}, translate() {}, scale() {}, beginPath() {}, ellipse() {}, fill() {},
+    drawImage(sheet, u, v, w, h, x, y) {
+      if (w === 26 && h === 26) tiles.set(x + ',' + y, [u, v, w, h]);
+    },
+  };
+  TSA.roomArt.draw({ getContext: () => ctx }, { frames }, { rcs: 27, items: [] }, room);
+  assert.deepEqual(tiles.get('260,26'), frames['pit31.15']); // fissure at (10, 1)
+  assert.deepEqual(tiles.get('234,26'), frames['pit31.14']); // connected from the left
+});

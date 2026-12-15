@@ -7,6 +7,8 @@
   const WALL = 2;
   const COLUMNS = 13;
   const ROWS = 7;
+  // Fissure spawners and event pits connect to the surrounding pit floor.
+  const PIT_TYPES = [3000, 3001, 3009];
   const specialRooms = { 2: 20, 7: 23, 8: 23, 9: 25, 12: 19, 13: 30, 18: 21, 19: 22, 21: 24, 22: 20 };
   const alternateStages = { 24: 20, 25: 28, 27: 31, 28: 45, 29: 32, 30: 46, 31: 33, 32: 47, 33: 34, 36: 1 };
   const doors = { 2: 'doorKey', 4: 'door02', 5: 'door10', 7: 'door08', 8: 'door08',
@@ -102,7 +104,7 @@
     if (type === 17 && !variant) return 'keeper' + (roll % 9 + 1);
     if (type < 1000) return type + '.' + variant;
     if (type === 1930 || type === 1931) return 'spike' + roll % 4;
-    if (type === 3000 || type === 3009) {
+    if (PIT_TYPES.includes(type)) {
       const mask = geo.DIRECTIONS.reduce((bits, [dx, dy], i) =>
         cells.has((y + dy) * 32 + x + dx) ? bits | (1 << i) : bits, 0);
       return 'pit' + stage + '.' + mask;
@@ -153,14 +155,14 @@
     const enemies = wave ? wave.contents.enemies : room.contents.enemies;
     const stock = floor.items.find(group => group.room === room.id)?.stock;
     const positions = types => new Set(obstacles.filter(p => types.includes(p.type)).map(p => p.y * 32 + p.x));
-    const pits = positions([3000, 3009]);
+    const pits = positions(PIT_TYPES);
     const rails = positions([6000, 6001, 6100]);
     const sprites = [];
     for (const p of obstacles) {
       const rail = p.type >= 6000 && p.type <= 6100;
       const frame = obstacle(p, stage, room.seeds.decoration, rail ? rails : pits, floor.greed);
       if (!frame) continue;
-      if (rail || [3000, 3009, 1940, 4500, 999].includes(p.type)) paint(ctx, art, frame, p, 0, false);
+      if (rail || PIT_TYPES.includes(p.type) || [1940, 4500, 999].includes(p.type)) paint(ctx, art, frame, p, 0, false);
       else sprites.push({ p, frame, lift: p.type === 33 || p.type === 1400 || p.type === 1410 ? 9 : 1 });
     }
     for (const point of pickups) {
