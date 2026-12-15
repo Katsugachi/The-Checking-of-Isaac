@@ -402,3 +402,18 @@ test('curse tips follow the active mode and disappear with immunity', () => {
   const cleared = walkthrough('B911 XYWA', { ...opts, noCurses: true });
   assert.doesNotMatch(cleared.steps.flatMap(step => step.advice).join(' '), /Curse of the Blind hides/);
 });
+
+test('Tainted Isaac gets both pedestal faces in Greed shops, refills and deals', () => {
+  for (const greedier of [false, true]) {
+    const opts = { character: 21, greed: true, greedier };
+    const first = analyze('B911 XYWA', opts).floors[0];
+    const shop = first.items.find(g => g.stock);
+    const next = shop.preview(2, 1)[0];
+    for (const p of [shop.stock[2], next, first.deals.devil.pickups[0], first.deals.angel.pickups[0]]) {
+      assert.equal(p.cycle.length, 1);
+      assert.ok(p.cycle[0]);
+    }
+    const bought = analyze('B911 XYWA', { ...opts, purchases: { 1: [2] } });
+    assert.deepEqual(bought.floors[0].items.find(g => g.stock).stock[2].cycle, next.cycle);
+  }
+});

@@ -120,7 +120,10 @@
         pickup.sale = shop.sale === slot;
         pickup.price = spawn.shopPrice(pools, room, pickup, slot, shop.sale, {});
         pickup.itemSeed = itemSeed;
-        if (pickup.variant === spawn.VARIANT.COLLECTIBLE) pickup.item = pickup.subtype;
+        if (pickup.variant === spawn.VARIANT.COLLECTIBLE) {
+            pickup.item = pickup.subtype;
+            if (supply.settings.character === 21) pickup.cycle = spawn.cycleItems(pools, room, initSeed, pickup.item, 1);
+        }
         layouts.resolveSupply(pickup, supply);
         return pickup;
     }
@@ -159,12 +162,13 @@
 
     function visit(f, pools, data, supply, settings) {
         pools.ctx.stage = f.n;
+        f.cycles = settings.character === 21 ? 1 : 0;
         // Free (boss pool) room first, then the locked room, then the shop.
         const order = f.rooms.filter(room => room.type !== RT.SHOP).concat(f.rooms.filter(room => room.type === RT.SHOP));
         for (const room of order) {
             const { spawns } = layouts.entries(data, room.stage, room.row);
             const rec = { ...room, spawns, greedSecondTreasure: room.index === FREE_TREASURE };
-            const pickups = spawn.roomPickups(room.skipped ? pools.clone() : pools, rec, room.seeds.spawn);
+            const pickups = spawn.roomPickups(room.skipped ? pools.clone() : pools, rec, room.seeds.spawn, { cycles: f.cycles });
             if (!pickups.length) continue;
             f.items.push({ room: room.id, type: room.type, pickups, shop: pickups.shop, skipped: room.skipped });
         }
@@ -186,7 +190,7 @@
         function preview(type, branch) {
             const entry = config.select({ stage: 'g0', type, seed, subtype: 0, reduceWeight: false });
             const { spawns } = layouts.entries(data, 'g0', entry.index);
-            const pickups = spawn.roomPickups(branch, { type, spawns }, seeds.spawn, { awardSeed: seeds.award });
+            const pickups = spawn.roomPickups(branch, { type, spawns }, seeds.spawn, { awardSeed: seeds.award, cycles: f.cycles });
             if (type === RT.DEVIL) for (const p of pickups) p.sale = false;
             return { type, variant: entry.variant, seeds, pickups };
         }

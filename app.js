@@ -647,7 +647,7 @@
       clear(list);
       for (const p of group.preview(Number(choice.value), count)) {
         const li = h('li');
-        li.appendChild(itemVisual(p, pickupMeta(p)));
+        appendPedestal(li, p);
         list.appendChild(li);
       }
     };
@@ -882,6 +882,13 @@
     return meta.join(' ');
   }
 
+  function appendPedestal(list, p, meta = pickupMeta(p)) {
+    const row = itemVisual(p, meta);
+    list.appendChild(row);
+    for (const item of p.cycle || []) list.appendChild(itemVisual({ item }, 'cycles with'));
+    return row;
+  }
+
   function itemRows(pickups, opts = {}) {
     const list = h('div', 'item-list');
     const items = (pickups || []).filter(p => p && (p.item || opts.includeSupplies));
@@ -889,10 +896,7 @@
       list.appendChild(h('div', 'muted', opts.empty || 'None'));
       return list;
     }
-    for (const p of items) {
-      list.appendChild(itemVisual(p, pickupMeta(p)));
-      for (const item of p.cycle || []) list.appendChild(itemVisual({ item }, 'cycles with'));
-    }
+    for (const p of items) appendPedestal(list, p);
     return list;
   }
 
@@ -906,8 +910,8 @@
     const rewards = f.rewards && f.rewards.length ? f.rewards : (f.reward ? [f.reward] : []);
     const list = h('div', 'item-list');
     for (const reward of rewards) {
-      if (reward && reward.item) list.appendChild(itemVisual({ item: reward.item }, rewards.length > 1 && reward.bossId !== undefined ? bossName(reward.bossId) : ''));
-      for (const option of (reward && reward.options) || []) list.appendChild(itemVisual({ item: option.item }, 'options'));
+      if (reward?.item) appendPedestal(list, reward, rewards.length > 1 && reward.bossId !== undefined ? bossName(reward.bossId) : '');
+      for (const option of reward?.options || []) appendPedestal(list, option, 'options');
       if (reward && reward.extra) {
         if (reward.extra.item) list.appendChild(itemVisual({ item: reward.extra.item }, 'extra'));
         else {
@@ -972,9 +976,8 @@
         box.classList.add('greed-stock');
         const stock = h('div', 'stock-list');
         for (const p of group.stock) {
-          const row = itemVisual(p, pickupMeta(p));
+          const row = appendPedestal(stock, p);
           row.prepend(h('span', 'muted', p.slot + 1));
-          stock.appendChild(row);
         }
         box.append(stock, restocks(f, group));
       } else box.appendChild(itemRows(group.pickups, { includeSupplies: true, empty: 'None' }));
