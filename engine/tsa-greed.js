@@ -147,16 +147,18 @@
         group.stock = live;
         const atShop = pools.clone();
         const supplies = layouts.forkSupplies(supply);
-        group.preview = (slot, count) => {
+        group.preview = (slot, count, before = []) => {
             const copy = atShop.clone();
             const branch = layouts.forkSupplies(supplies);
             const stream = random.clone();
-            let current = live[slot];
-            return Array.from({ length: count }, () => {
-                buy(current, branch, copy);
-                current = refill(copy, branch, room, group.shop, stream, slot);
-                return current;
-            });
+            const stock = live.slice();
+            function purchase(index) {
+                buy(stock[index], branch, copy);
+                stock[index] = refill(copy, branch, room, group.shop, stream, index);
+                return stock[index];
+            }
+            for (const index of before) purchase(index);
+            return Array.from({ length: count }, () => purchase(slot));
         };
     }
 

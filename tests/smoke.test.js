@@ -436,3 +436,33 @@ test('a loose battery cannot power a repeatable Greed shop break', () => {
   const guide = TSA.guide.evaluate(run, settings, data, String);
   assert.doesNotMatch(guide.steps[0].advice.join(' '), /Use D20/);
 });
+
+test('the guide finds a money loop across two slots and replays the actual shared refill stream', () => {
+  for (const greedier of [false, true]) {
+    const settings = { greed: true, greedier };
+    const seed = 'B911 YFAL';
+    const run = analyze(seed, settings);
+    const shop = run.floors[4].items.find(g => g.stock);
+    assert.equal(shop.stock[4].name, 'Joker');
+    assert.notEqual(shop.preview(4, 4)[3].name, '2 of Diamonds');
+    const guide = TSA.guide.evaluate(run, settings, data, String);
+    assert.match(guide.reasons.join(' '), /Sheol.*coin loop.*61¢/);
+    assert.match(guide.steps[4].advice.join(' '), /slot 3 × 1 for Blank Card, then slot 5 × 5 for 2 of Diamonds.*40¢.*21¢.*slot 6/);
+    const purchases = { 5: [2, 4, 4, 4, 4, 4] };
+    const replay = analyze(seed, { ...settings, purchases });
+    const bought = replay.floors[4].items.find(g => g.stock).bought;
+    assert.equal(bought[0].item, 286);
+    assert.equal(bought[5].name, '2 of Diamonds');
+    assert.equal(bought.reduce((cost, p) => cost + p.price, 0), 40);
+    assert.deepEqual(shop.bought, []);
+    const after = TSA.guide.evaluate(replay, settings, data, String);
+    assert.match(after.reasons.join(' '), /coin loop.*21¢/);
+    assert.doesNotMatch(after.steps[4].advice.join(' '), /slot 3 ×/);
+  }
+});
+
+test('a D Infinity refill with sale-independent recharge cost is a conditional D20 setup', () => {
+  const guide = walkthrough('B911 9MWT', { character: 0, greed: true });
+  assert.match(guide.reasons.join(' '), /D20.*Profit depends.*35¢/);
+  assert.match(guide.steps[3].advice.join(' '), /slot 3 × 2.*Switch D Infinity to D20.*slot 6/);
+});

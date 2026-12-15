@@ -299,6 +299,76 @@
         return 0;
     }
 
+    const isDiamonds = p => p.variant === 300 && p.subtype === 24;
+    const isDie = id => id === 166 || id === 489;
+
+    // Replay the first slot's purchases before scanning the second. Both
+    // slots consume the same refill RNG and can change the supply pool.
+    function shopBreak(group, activeItem, hasDiamonds, name) {
+        const batteries = group.stock.filter(p => p.variant === 90 && p.price > 0);
+        if (!batteries.length) return null;
+        const battery = batteries.sort((a, b) => a.price - b.price)[0];
+        const cards = group.stock.filter(p => p.variant === 300);
+        const items = group.stock.filter(p => p.item);
+        const routes = [];
+        function search(slots, matches, before = []) {
+            const order = before.flatMap(step => Array(step.count).fill(step.slot));
+            const found = [];
+            for (const p of slots) {
+                const stock = [p];
+                if (p.slot != null && group.preview) stock.push(...group.preview(p.slot, 10, order));
+                let cost = 0;
+                for (const [index, offer] of stock.entries()) {
+                    cost += offer.price || 0;
+                    if (cost > 99) break;
+                    if (!matches(offer)) continue;
+                    found.push([...before, { slot: p.slot, cost, count: index + 1, item: offer.item }]);
+                    break;
+                }
+            }
+            return found;
+        }
+        function record(steps, item) {
+            // Blank Card needs two Lil' Batteries. Doubling after recharging
+            // yields a profit when the balance exceeds twice that cost.
+            const reserve = item === 286 ? battery.price * 4 + 1 : battery.price;
+            const cost = steps.reduce((sum, step) => sum + step.cost, 0);
+            if (cost + reserve <= 99) routes.push({ steps, item, cost, reserve });
+        }
+        if (hasDiamonds || cards.length) {
+            const blank = p => p.item === 286;
+            const first = activeItem === 286 ? [[]] : search(items, blank);
+            for (const path of first) {
+                if (hasDiamonds) record(path, 286);
+                else for (const both of search(cards, isDiamonds, path)) record(both, 286);
+            }
+            if (activeItem !== 286 && !hasDiamonds) {
+                for (const path of search(cards, isDiamonds)) {
+                    for (const both of search(items, blank, path)) record(both, 286);
+                }
+            }
+        }
+        if (isDie(activeItem)) record([], activeItem);
+        else for (const path of search(items, p => isDie(p.item))) record(path, path[0].item);
+        const plan = routes.sort((a, b) => Number(b.item === 286) - Number(a.item === 286) || a.cost - b.cost)[0];
+        if (!plan) return null;
+        const buys = plan.steps.map(step => {
+            const label = step.item ? name(step.item) : '2 of Diamonds';
+            if (step.slot == null) return label;
+            return 'slot ' + (step.slot + 1) + ' × ' + step.count + ' for ' + label;
+        });
+        const setup = buys.length ? 'Before any other purchases, buy ' + buys.join(', then ') + ' (' + plan.cost + '¢ total). ' : '';
+        const source = battery.slot == null ? 'the shop' : 'slot ' + (battery.slot + 1);
+        const swap = activeItem && activeItem !== plan.item ? 'Swap out ' + name(activeItem) + ' for ' + name(plan.item) + '. ' : '';
+        const loop = plan.item === 286;
+        const tip = loop
+            ? 'Keep 2 of Diamonds unused. With at least ' + plan.reserve + '¢ left, copy it with Blank Card. ' +
+                'Each refill takes two ' + battery.price + '¢ batteries from ' + source + '. Recharge and copy again. Spend down before hitting the coin cap.'
+            : 'Leave wave coins on the ground. ' + (plan.item === 489 ? 'Switch D Infinity to D20. ' : '') +
+                'Use D20, recharge for ' + battery.price + '¢ at ' + source + ' before opening chests, then reroll the drops. Keep enough for another charge.';
+        return { loop, item: plan.item, tip: setup + swap + tip, budget: plan.cost + plan.reserve };
+    }
+
     function evaluate(result, settings, data, bossName) {
         if (!settings.unlocked) settings = root.TSA.analysis.settingsFrom(settings);
         const character = settings.character;
@@ -329,6 +399,7 @@
         let combo = false;
         let coinLoop = false;
         let rerollEngine = false;
+        let diamondsSource = '';
         let toughest = null;
 
         function add(p, floor) {
@@ -373,6 +444,24 @@
                     supplies.push(...stock);
                     if (crafting) continue;
                     for (const p of group.bought || []) add(p, f.n);
+                    if (f.greed && !coinLoop) {
+                        if (group.bought.some(isDiamonds)) diamondsSource = f.name + ' shop';
+                        const cardRoom = f.rooms.find(r => !r.skipped && r.type !== 2 &&
+                            r.contents?.pickups.some(isDiamonds));
+                        if (cardRoom) diamondsSource = f.name + ' ' + roomLabel(cardRoom);
+                        const plan = shopBreak(group, activeItem, !!diamondsSource, name);
+                        if (plan && (plan.loop || !rerollEngine)) {
+                            const kind = plan.loop ? 'a repeatable coin loop with Blank Card, 2 of Diamonds and batteries'
+                                : 'D20 rerolls with repeatable battery purchases. Profit depends on chest drops';
+                            reasons.push(f.name + ' offers ' + kind + '. Budget ' + plan.budget + '¢ including the recharge reserve.');
+                            const card = plan.loop && diamondsSource ? 'Bring the 2 of Diamonds from ' + diamondsSource + '. ' : '';
+                            advice.push(card + plan.tip);
+                            coinLoop = plan.loop;
+                            rerollEngine = !plan.loop;
+                            activeItem = plan.item;
+                            continue;
+                        }
+                    }
                     const pick = best(stock);
                     if (pick && priority(pick) >= 3 && (!activeItem || !active(pick.item)) && !group.bought?.length) {
                         advice.push('Save ' + pick.price + '¢ for ' + name(pick.item) + ' at ' + at +
@@ -460,24 +549,19 @@
                 const devil = best(f.deals.devil?.pickups || []);
                 if (f.greed && !crafting && (angel || devil)) {
                     const offers = [angel, devil].filter(p => p && priority(p) >= 4);
-                    if (offers.length && !f.deals.visit) advice.push('If you can survive wave ' + f.waves.length + ', check the deal door. ' +
-                        offers.map(p => (p === angel ? 'Angel' : 'Devil') + ' can offer ' + sentence(name(p.item))).join(' '));
+                    if (f.deals.visit) {
+                        const pick = f.deals.visit === 'angel' ? angel : devil;
+                        if (pick && offers.includes(pick) && !(activeItem && active(pick.item))) {
+                            const cost = pick.price < 0 ? ' if you can spare ' + (-pick.price) + '♥ at base cost'
+                                : pick.price > 0 ? ' if you have ' + pick.price + '¢' : '';
+                            advice.push('After wave ' + f.waves.length + ', consider ' + name(pick.item) + cost + '.' + explain(pick.item));
+                        }
+                    } else if (offers.length) {
+                        advice.push('If you can survive wave ' + f.waves.length + ', check the deal door. ' +
+                            offers.map(p => (p === angel ? 'Angel' : 'Devil') + ' can offer ' + sentence(name(p.item))).join(' '));
+                    }
                 } else if (f.deals.possible && angel && priority(angel) >= 4 && !settings.devilVisited && !crafting) {
                     advice.push('If an Angel Room opens, prioritise ' + sentence(name(angel.item)));
-                }
-            }
-            if (settings.greed) {
-                const battery = f.items.find(g => g.stock)?.stock.find(p => p.variant === 90 && p.price > 0);
-                const diamonds = supplies.find(p => p.variant === 300 && p.subtype === 24);
-                if (!coinLoop && battery && diamonds && held.has(286)) {
-                    advice.push('Pick up 2 of Diamonds. Once your balance exceeds twice the recharge cost, copy it with Blank Card, buy batteries to recharge and repeat. Spend before reaching the coin cap.');
-                    coinLoop = true;
-                    reasons.push(f.name + ' offers a repeatable coin loop with Blank Card, 2 of Diamonds and batteries.');
-                }
-                if (battery && (held.has(166) || held.has(489))) {
-                    advice.push('Leave wave coins on the ground. Use D20, buy a battery before opening chests, then reroll the new pickups. Keep enough coins for another charge.');
-                    if (!rerollEngine) reasons.push(f.name + ' has batteries for repeat D20 rolls. Chest drops determine the profit.');
-                    rerollEngine = true;
                 }
             }
             const bosses = f.waves?.length ? f.waves.filter(w => w.boss && !w.optional)
