@@ -557,7 +557,7 @@
                 const weak = priority(pick) < 2 || (activeItem && active(pick.item));
                 const die = activeItem === 609 ? pick.eternalRerolls : activeItem === 105 ? pick.rerolls : null;
                 const roll = die?.[0];
-                if (standard && !rerollScored && weak && roll && !roll.deleted && priority(roll) >= 3 && !active(roll.item)) {
+                if (standard && !rerollScored && weak && roll && !roll.deleted && priority(roll) >= 3 && !active(roll.item) && fits(roll, advice)) {
                     advice.push('With a charge at ' + at + ', reroll ' + name(pick.item) + ' with ' + name(activeItem) +
                         ' for ' + name(roll.item) + '.' + explain(roll.item) + ' Later pools can change.');
                     add(roll, f.n);
@@ -623,7 +623,7 @@
                 mentionedPills.add(p.effect);
                 advice.push((p.at || 'Shop') + ' · ' + sentence(p.name.replace('Pill · ', '')) + ' ' + tip);
             }
-            if (f.deals) {
+            if (f.deals && !f.plan?.taken.some(p => p.source === 'angel' || p.source === 'devil')) {
                 const angel = best(f.deals.angel?.pickups || []);
                 const devil = best(f.deals.devil?.pickups || []);
                 if (f.greed && !crafting && (angel || devil)) {
@@ -639,7 +639,7 @@
                         advice.push('If you can survive wave ' + f.waves.length + ', check the deal door. ' +
                             offers.map(p => (p === angel ? 'Angel' : 'Devil') + ' can offer ' + sentence(name(p.item))).join(' '));
                     }
-                } else if (f.deals.possible && angel && priority(angel) >= 4 && !settings.devilVisited && !crafting) {
+                } else if (f.deals.possible && f.deals.visit !== 'devil' && angel && priority(angel) >= 4 && !settings.devilVisited && !crafting) {
                     advice.push('If an Angel Room opens, prioritise ' + sentence(name(angel.item)));
                 }
             }

@@ -533,6 +533,18 @@ test('Downpour alternate treasure stands are a single choice even with four face
   assert.ok(!after.offers.some(o => o.type === 4 && o.available));
 });
 
+test('deal actions require a possible door and commit the room, including untaken items', () => {
+  const run = actions => analyze('B911 XYWA', { character: 21, actions }).floors;
+  const before = run({});
+  assert.ok(!before[0].plan.offers.some(o => o.room === null));
+  const after = run({ 2: [{ key: 'devil:0', item: 109 }, { key: 'angel:0', item: 498 }] });
+  assert.equal(after[1].deals.visit, 'devil');
+  assert.deepEqual(after[1].plan.taken.map(p => p.item), [109]);
+  assert.ok(!after[1].plan.offers.some(o => o.type === 15 && o.available));
+  assert.equal(before[4].deals.devil.pickups[0].item, 569);
+  assert.notEqual(after[4].deals.devil.pickups[0].item, 569);
+});
+
 test('Birthright grants four additional passive slots only to Tainted Isaac', () => {
   const pickups = [619, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(item => ({ item, floor: 1 }));
   const isaac = analyze('B911 XYWA', { character: 21, pickups }).floors[0].plan;

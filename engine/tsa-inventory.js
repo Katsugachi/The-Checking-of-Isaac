@@ -125,8 +125,10 @@
         }
         for (const which of ['devil', 'angel']) {
             const deal = floor.deals?.[which];
-            if (deal) add(which, which === 'devil' ? 14 : 15, null, deal.pickups, which === 'angel',
-                !floor.greed || floor.deals.visit === which);
+            if (deal?.pickups && floor.deals.possible) {
+                const available = floor.deals.visit ? floor.deals.visit === which : !floor.greed;
+                add(which, deal.type, null, deal.pickups, which === 'angel', available);
+            }
         }
         return list;
     }
@@ -137,16 +139,15 @@
         const taken = [];
         const rolls = [];
         const shop = bag.snapshot();
-        let deal;
         for (const action of actions) {
             if (action.d4) {
                 rolls.push(...bag.reroll(pools));
+                pools.ctx.sacredOrb = bag.held.has(691);
                 continue;
             }
             const offer = list.find(o => o.key === action.key && o.available);
             if (!offer || chosen.has(offer.group)) continue;
             const { p, source, type } = offer;
-            if (offer.room === null && deal && deal !== source) continue;
             const face = [p.item, ...(p.cycle || [])][action.face || 0];
             if (!face || face !== action.item) continue;
             const room = floor.rooms.find(r => r.id === offer.room) || { type };
@@ -166,7 +167,6 @@
                 continue;
             }
             if (bag.character === 23) continue;
-            if (offer.room === null) deal = source;
             const pool = action.face ? pools.poolForRoom(context, p.initSeed || p.itemSeed) : p.pool;
             const dropped = bag.take({ item: face, pool }, action.replace);
             pools.ctx.sacredOrb = bag.held.has(691);
@@ -175,7 +175,7 @@
             taken.push({ item: face, dropped, source });
         }
         for (const offer of list) {
-            if (chosen.has(offer.group) || (offer.room === null && deal && offer.source !== deal)) offer.available = false;
+            if (chosen.has(offer.group)) offer.available = false;
             offer.faces = [offer.p.item, ...(offer.p.cycle || [])].filter(Boolean).map((item, face) => ({
                 item, face, spins: reroll.spindownChain(item, 5, pools),
             }));

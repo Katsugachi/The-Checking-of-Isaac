@@ -266,8 +266,20 @@
     function dealsOf(r, f, pools, s, owns) {
         const D = dealsModule();
         if (!D) return null;
-        const d = D.dealRooms(r, f, pools, { history: { devilVisited: !!s.devilVisited }, cycles: inventory.cycles(s.character, owns) });
+        const cycles = inventory.cycles(s.character, owns);
+        const d = D.dealRooms(r, f, pools, { history: { devilVisited: !!s.devilVisited }, cycles });
         if (!d.possible) return d;
+        // A recorded action in a deal commits the whole room, including rejected faces.
+        for (const action of s.actions?.[f.n] || []) {
+            const [which, index] = action.key?.split(':') || [];
+            if (which !== 'angel' && which !== 'devil') continue;
+            const deal = d[which];
+            const p = deal?.pickups?.[index];
+            if (!p || [p.item, ...(p.cycle || [])][action.face || 0] !== action.item) continue;
+            D.dealPickups(pools, deal.config, deal.seeds, { cycles });
+            d.visit = which;
+            break;
+        }
         const chance = (floorHit, bossHit) => D.devilChance(D.chanceState(f, {
             owns, bossRedDamage: bossHit, levelFlags: floorHit ? 1 << D.LEVEL_FLAG.REDHEART_DAMAGED : 0,
         }));

@@ -456,7 +456,7 @@
     /* --------------------------------------------------- Export --------------------------------------------------- */
 
     const deals = {
-        dealRooms, dealSeeds, selectDealConfig, facingDoors, secretExitKind, secretExitTiming, dealFloorAllowed,
+        dealRooms, dealSeeds, dealPickups, selectDealConfig, facingDoors, secretExitKind, secretExitTiming, dealFloorAllowed,
         devilChance, angelChance, chanceState, krampusRoom, lastBossRoom,
         SECRET_EXIT, SECRET_EXIT_NAMES, ACH, ITEM, TRINKET, LEVEL_FLAG, RT, DEAL_RNG_SHIFT, DOOR_ROLL_SHIFT,
     };
