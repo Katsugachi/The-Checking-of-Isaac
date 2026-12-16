@@ -381,6 +381,19 @@ test('a recorded Goat Head stops damage advice on the pickup floor', () => {
   assert.doesNotMatch(walkthrough(seed, opts, 12).steps[1].advice.join(' '), /take one red-heart hit/);
 });
 
+test('recording the Krampus fight restores later Devil previews and can be undone', () => {
+  const seed = 'B911 XXCS';
+  const opts = { character: 21, actions: { 2: [{ key: 'devil:0', item: 519 }] } };
+  const floors = dealVisits => analyze(seed, { ...opts, dealVisits }).floors;
+  const before = floors({});
+  assert.ok(before[4].deals.devil.krampus.active && before[5].deals.devil.krampus.active);
+  const after = floors({ 5: 'krampus' });
+  assert.equal(after[4].deals.visit, 'devil');
+  assert.equal(after[5].deals.devil.krampus.possible, false);
+  assert.ok(after[5].plan.offers.some(o => o.source === 'devil' && o.available));
+  assert.ok(floors({ 5: '' })[5].deals.devil.krampus.active);
+});
+
 test('later Devil recommendations replay purchases and use reduced chances after a door', () => {
   const guide = walkthrough('B911 XXLJ', { character: 0 }, 8);
   const { opening, targets } = guide.devilPlan;

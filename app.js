@@ -1079,6 +1079,20 @@
       box.appendChild(h('div', 'muted', 'None'));
       return box;
     }
+    if (isDevil && deal.krampus?.active && f.deals.possible) {
+      const label = h('label', '');
+      const fought = h('input');
+      fought.type = 'checkbox';
+      fought.checked = f.deals.visit === 'devil';
+      fought.disabled = f.deals.visit === 'angel';
+      fought.addEventListener('change', () => {
+        state.dealVisits[f.n] = fought.checked ? 'krampus' : '';
+        update();
+      });
+      label.append(fought, ' Fought Krampus');
+      box.appendChild(label);
+      return box;
+    }
     box.appendChild(itemRows(deal.pickups, { empty: 'None' }));
     return box;
   }

@@ -274,6 +274,11 @@
         const cycles = inventory.cycles(s.character, owns);
         const d = D.dealRooms(r, f, pools, { history, owns, cycles });
         if (!d.possible) return d;
+        if (d.devil.krampus.active && s.dealVisits?.[f.n] === 'krampus') {
+            d.visit = 'devil';
+            d.doorChances = doorChances(f, owns, history);
+            return d;
+        }
         // A recorded action in a deal commits the whole room, including rejected faces.
         for (const action of s.actions?.[f.n] || []) {
             const [which, index] = action.key?.split(':') || [];

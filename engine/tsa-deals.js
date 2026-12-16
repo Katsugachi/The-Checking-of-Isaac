@@ -459,6 +459,7 @@
         if (floor.deals.visit === 'devil') {
             history.devilSpawned = true;
             history.devilVisited = true;
+            if (floor.deals.devil.krampus.active) history.krampusSpawned = true;
             if (floor.plan.taken.some(p => p.source === 'devil')) history.dealsTaken = true;
         } else {
             history.angelSpawned = true;
