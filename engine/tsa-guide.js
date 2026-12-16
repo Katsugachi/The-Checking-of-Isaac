@@ -521,8 +521,12 @@
         const priority = p => quality(p) + (carries.has(p.item) ? 3 : 0) + (protection.has(p.item) ? 1 : 0)
             + (earlyUpgrades.has(p.item) ? 1 : 0) - (risky.has(p.item) ? 3 : 0);
         const devilPlan = planDevils(result, settings, data, p => active(p.item) ? 0 : priority(p), name);
-        // Some optional upgrades appear in advice without entering the scored inventory.
-        let recoveryOption = false;
+        // A late swap or D4 roll can remove an upgrade after it helped clear
+        // earlier floors. Remember it for the 6/6 check without keeping its points.
+        const standout = (item, floor) => floor <= 4
+            ? priority({ item }) >= 3 || carries.has(item) || protection.has(item) || earlyUpgrades.has(item)
+            : priority({ item }) >= 4;
+        let recoveryOption = devilPlan?.targets.some(t => standout(t.action.item, t.n)) || false;
         function diceTips(f, advice) {
             if (!f.plan || crafting) return;
             if (activeItem === 723) {
@@ -596,6 +600,7 @@
         }
         function add(p, floor) {
             if (!p.item || kit.has(p.item)) return;
+            if (standout(p.item, floor)) recoveryOption = true;
             kit.set(p.item, floor);
             held.add(p.item);
             const weight = floor <= 2 ? 1 : floor <= 4 ? 0.7 : 0.4;
@@ -851,11 +856,8 @@
         if ((firstCombo <= 4 || coinLoop || strong.filter(([id]) => carries.has(id)).length >= 3) && margin >= 6) score = 1;
         if (earlySacredHeart) score = Math.min(score, 2);
         // Require both low absolute power and a deficit against the route's threats.
-        const standout = (item, floor) => priority({ item }) >= (floor <= 4 ? 3 : 4);
-        const recovery = recoveryOption || economy > 0 || Number.isFinite(firstCombo) ||
-            devilPlan?.targets.some(t => standout(t.action.item, t.n));
-        const weakBuild = power < 3 && !strong.length && ![...kit].some(([id, n]) => standout(id, n));
-        if (score === 5 && margin <= -0.75 && weakBuild && !crafting && !recovery && result.floors.some(f => f.n >= 5)) {
+        const recovery = recoveryOption || economy > 0 || Number.isFinite(firstCombo);
+        if (score === 5 && margin <= -0.75 && power < 3 && !crafting && !recovery && result.floors.some(f => f.n >= 5)) {
             score = 6;
             const early = [...kit].filter(([, n]) => n > 0 && n <= 4).slice(0, 3).map(([id]) => name(id));
             const opening = early.length ? 'Early picks include ' + sentence(early.join(', ')) : 'The route starts with few upgrades.';

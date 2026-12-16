@@ -546,6 +546,16 @@ test('the six difficulty labels keep ordinary hard runs at 5 and reserve 6 for w
   }
 });
 
+test('a late D4 cannot erase an early Tech X from the 6/6 check', () => {
+  const settings = { character: 31, hard: true, pickups: [{ floor: 1, item: 395 }], actions: { 6: [{ d4: true }] } };
+  const run = analyze('B91V 3CQ4', settings);
+  assert.equal(run.floors[0].plan.entries[0].item, 395);
+  assert.equal(run.floors[5].plan.rolls[0].from, 395);
+  const guide = TSA.guide.evaluate(run, settings, data, String);
+  assert.equal(guide.score, 5);
+  assert.doesNotMatch(guide.reasons.join(' '), /lacks a strong early upgrade/);
+});
+
 test('all 34 standard characters have distinct openings and no repeated filler', () => {
   const ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16, 18, 19,
     21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37];
