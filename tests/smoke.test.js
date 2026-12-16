@@ -456,6 +456,19 @@ test('Mom only offers unlocked photos and either choice consumes both stands', (
   assert.equal(magdaleneHard({ ach: {}, noCurses: true })[5].rewards.length, 0);
 });
 
+test('Tainted Cain can take either quest photo but receives no ordinary pedestal items', () => {
+  const character = 23;
+  const floors = magdaleneHard({ character });
+  const ordinary = floors[0].plan.offers.find(o => o.type === 4);
+  for (const photo of floors[5].plan.offers.filter(o => o.type === 5)) {
+    const actions = { 1: [{ key: ordinary.key, item: ordinary.p.item }], 6: [{ key: photo.key, item: photo.p.item }] };
+    const after = magdaleneHard({ character, actions });
+    assert.deepEqual(after[0].plan.taken, []);
+    assert.deepEqual(after[5].plan.taken.map(p => p.item), [photo.p.item]);
+    assert.ok(after[6].plan.entries.some(p => p.item === photo.p.item));
+  }
+});
+
 test('the Corpse path has a generated floor nine and no Cathedral photo advice', () => {
   const run = analyze('TMB1 WBZ6', { character: 1, hard: true, noCurses: true }, 'alt');
   assert.equal(run.floors[8].stage, 8);

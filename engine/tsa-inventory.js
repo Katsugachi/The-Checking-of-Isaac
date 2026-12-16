@@ -18,9 +18,18 @@
         return character === TAINTED_ISAAC ? (owns(BIRTHRIGHT) ? 12 : 8) : Infinity;
     }
 
+    function quest(config, id) {
+        return !!(config[id]?.[IC.TAGS_HI] & 1);
+    }
+
+    // Tainted Cain breaks ordinary pedestals into ingredients but keeps quest items.
+    function canTake(character, config, id) {
+        return character !== 23 || quest(config, id);
+    }
+
     function passive(config, id) {
         const row = config[id];
-        return row && row[IC.KIND] !== KIND.ACTIVE && !(row[IC.TAGS_HI] & 1);
+        return row && row[IC.KIND] !== KIND.ACTIVE && !quest(config, id);
     }
 
     function occupiesSlot(config, id) {
@@ -166,7 +175,7 @@
                 });
                 continue;
             }
-            if (bag.character === 23) continue;
+            if (!canTake(bag.character, bag.config, face)) continue;
             const pool = action.face ? pools.poolForRoom(context, p.initSeed || p.itemSeed) : p.pool;
             const dropped = bag.take({ item: face, pool }, action.replace);
             pools.ctx.sacredOrb = bag.held.has(691);
@@ -193,6 +202,6 @@
         floor.plan = { offers: list, taken, rolls, preview, drops, shop, ...bag.snapshot() };
     }
 
-    root.TSA.inventory = { Inventory, cycles, limit, passive, occupiesSlot, plan };
+    root.TSA.inventory = { Inventory, cycles, limit, passive, occupiesSlot, canTake, plan };
     if (typeof module !== 'undefined' && module.exports) module.exports = root.TSA.inventory;
 })(globalThis);

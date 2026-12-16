@@ -736,11 +736,11 @@
         const { key, item, face } = selected();
         apply({ key, item, face, spin, replace: Number(replace.value) });
       };
-      take.disabled = state.character === 23;
       take.onclick = () => record(false);
       spin.onclick = () => record(true);
       choice.onchange = () => {
         const { item, spins } = selected();
+        take.disabled = !TSA.inventory.canTake(state.character, data.itemsData.items, item);
         spin.disabled = !spins.length;
         replace.hidden = !replace.length || !TSA.inventory.occupiesSlot(data.itemsData.items, item);
         preview.textContent = spins.length ? 'Spindown · ' + spins.map(id => id ? itemName(id) : 'Empty').join(' → ')
