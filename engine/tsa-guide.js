@@ -376,6 +376,128 @@
         return { loop, item: plan.item, tip: setup + swap + tip, budget: plan.cost + plan.reserve };
     }
 
+    // Compare the seeded door roll with each reachable damage state. An open
+    // door resets the chance even when the player walks past it.
+    function nextDevil(floors, history, allowHit, value) {
+        const D = root.TSA.deals;
+        let best;
+        function search(index, state, steps, hits) {
+            if (index >= floors.length) return;
+            const f = floors[index];
+            const d = f.deals;
+            const entries = f.plan.shop.entries;
+            const owns = id => entries.some(p => p.item === id);
+            const st = D.chanceState(f, { ...state, owns, count: id => entries.filter(p => p.item === id).length });
+            const clean = D.devilChance(st);
+            const roll = d.doorRoll;
+            if (roll >= clean) {
+                search(index + 1, state, steps, hits);
+                return;
+            }
+            const angel = d.forced !== 'both' && (d.forced === 'angel' || d.angelRoll < D.angelChance(st));
+            const opened = { ...state, lastDealStage: st.abs };
+            if (angel) opened.angelSpawned = true;
+            else opened.devilSpawned = true;
+            const krampus = d.devil.krampus;
+            const fight = state.dealsTaken ? krampus?.ifDealTaken : state.devilVisited && krampus?.ifVisited;
+            if (!angel && !fight) {
+                for (const offer of f.plan.offers) {
+                    if (offer.source !== 'devil' || !offer.available) continue;
+                    for (const face of offer.faces) {
+                        const strength = value(face);
+                        if (strength < 3 || owns(face.item)) continue;
+                        // Prefer an earlier, damage-free path for the same upgrade.
+                        const rank = strength - index * 0.08 - hits * 0.2;
+                        if (best && best.rank >= rank) continue;
+                        const action = { key: offer.key, item: face.item, face: face.face };
+                        const target = { n: f.n, name: f.name, action, price: offer.p.price, chance: Math.min(1, clean), roll };
+                        best = { rank, target, steps, history: { ...opened, devilVisited: true, dealsTaken: true } };
+                    }
+                }
+            }
+            search(index + 1, opened, steps.concat({ n: f.n, name: f.name, skip: angel ? 'Angel' : 'Devil' }), hits);
+            if (!allowHit) return;
+            const damaged = { ...st, levelFlags: 1 << D.LEVEL_FLAG.REDHEART_DAMAGED };
+            const boss = roll < D.devilChance(damaged);
+            const chance = D.devilChance({ ...damaged, bossRedDamage: boss });
+            if (roll >= chance) {
+                search(index + 1, state, steps.concat({ n: f.n, name: f.name, boss, chance, roll }), hits + 1);
+            }
+        }
+        search(0, history, [], 0);
+        return best;
+    }
+
+    function planDevils(result, settings, data, value, name) {
+        if (settings.greed || settings.character === 23 || !root.TSA.deals) return;
+        const { character } = settings;
+        const lost = character === 10 || character === 31;
+        const allowHit = settings.fullHealth && !settings.lowHealth &&
+            [0, 1, 2, 5, 6, 8, 13, 15, 16, 19, 21, 22, 26, 27, 29, 32].includes(character);
+        const D = root.TSA.deals;
+        const actions = { ...settings.actions };
+        let history = { devilSpawned: settings.devilVisited, devilVisited: settings.devilVisited };
+        let start = 0;
+        for (const f of result.floors) {
+            if (!f.deals?.visit || f.greed) continue;
+            start = f.n;
+            D.recordVisit(history, f);
+        }
+        const targets = [];
+        const tips = new Map();
+        let run = result;
+        const percent = n => Number((100 * n).toFixed(2)) + '%';
+        const hitFloors = [];
+        const lastStage = settings.unlocked(D.ACH.WOMB) ? 8 : 6;
+        const protect = lost ? 'Clear the boss on ' : 'Protect red hearts through the boss on ';
+        let saveFirst = false;
+        while (true) {
+            const eligible = run.floors.filter(f => f.n > start && f.stage <= lastStage && f.deals?.possible && f.plan && !f.greed);
+            // After paying for a deal we cannot assume spare red health.
+            const pick = nextDevil(eligible, history, allowHit && !history.dealsTaken, value);
+            if (!pick) break;
+            const { target, steps } = pick;
+            if (!targets.length) saveFirst = !history.devilSpawned && !history.angelSpawned &&
+                steps.length > 0 && steps.every(step => !step.skip) && target.chance === 1;
+            for (const step of steps) {
+                if (step.skip) {
+                    tips.set(step.n, protect + step.name + ' and pass the ' + step.skip +
+                        ' door without entering. The route accounts for the door opening.');
+                } else {
+                    const when = step.boss ? 'during the boss fight' : 'before entering the boss room';
+                    hitFloors.push(step.name + (step.boss ? ' (boss)' : ' (before boss)'));
+                    tips.set(step.n, 'To save the deal for ' + target.name + ', take one red-heart hit from an enemy ' +
+                        when + ' if you can spare it. This cuts the door chance to ' + percent(step.chance) +
+                        ' against a ' + percent(step.roll) + ' roll. Soul and black heart hits do not count.');
+                }
+            }
+            const item = name(target.action.item);
+            const cost = lost ? 'your free pick' : target.price > 0 ? target.price + '¢' :
+                target.price < 0 ? -target.price + '♥ base cost' : 'free';
+            const face = target.action.face ? ' on face ' + (target.action.face + 1) : '';
+            tips.set(target.n, protect + target.name + '. The ' + percent(target.chance) +
+                ' door chance beats this seed’s ' + percent(target.roll) + ' roll. Enter the Devil Room for ' +
+                item + face + ' (' + cost + ').' + (lost ? '' : ' Check the live price and keep enough health to survive.'));
+            targets.push(target);
+            if (target.n === eligible.at(-1).n || !data.rooms || !result.startSeed) break;
+            start = target.n;
+            history = pick.history;
+            actions[start] = [...(actions[start] || []), target.action];
+            // Entering a room spends every generated face. Replay the purchase
+            // before ranking the next room so later offers use the correct pools.
+            run = root.TSA.analysis.analyze(result.startSeed, data, { ...settings, actions },
+                result.route.slice(0, eligible.at(-1).n), { deals: true });
+        }
+        if (!targets.length) return;
+        const first = targets[0];
+        const hits = hitFloors.length ? ' If safe, take one red-heart hit on ' + hitFloors.join(', ') + '.' : '';
+        const later = targets.slice(1).map(t => name(t.action.item) + ' on ' + t.name);
+        const opening = 'Devil route · ' + (saveFirst ? 'Save your 100% door for ' : 'Aim for ') +
+            name(first.action.item) + ' on ' + first.name + '.' + hits + ' ' + protect + first.name + '.' +
+            (later.length ? ' After that purchase, aim for ' + later.join(', then ') + '.' : '');
+        return { opening, targets, tips };
+    }
+
     function evaluate(result, settings, data, bossName) {
         if (!settings.unlocked) settings = root.TSA.analysis.settingsFrom(settings);
         const character = settings.character;
@@ -396,6 +518,7 @@
         }
         const priority = p => quality(p) + (carries.has(p.item) ? 3 : 0) + (protection.has(p.item) ? 1 : 0)
             + (earlyUpgrades.has(p.item) ? 1 : 0) - (risky.has(p.item) ? 3 : 0);
+        const devilPlan = planDevils(result, settings, data, p => active(p.item) ? 0 : priority(p), name);
         function diceTips(f, advice) {
             if (!f.plan || crafting) return;
             if (activeItem === 723) {
@@ -623,7 +746,8 @@
                 mentionedPills.add(p.effect);
                 advice.push((p.at || 'Shop') + ' · ' + sentence(p.name.replace('Pill · ', '')) + ' ' + tip);
             }
-            if (f.deals) {
+            if (devilPlan?.tips.has(f.n)) advice.push(devilPlan.tips.get(f.n));
+            if (f.deals && !devilPlan) {
                 const remaining = which => {
                     if (!f.deals.visit || !f.plan) return f.deals[which]?.pickups || [];
                     return f.plan.offers.filter(o => o.source === which && o.available).map(o => o.p);
@@ -703,7 +827,7 @@
         let score = margin >= 4.5 ? 2 : margin >= 2 ? 3 : margin >= 0.7 ? 4 : 5;
         if ((combo || coinLoop || strong.filter(([id]) => carries.has(id)).length >= 3) && margin >= 6) score = 1;
         if (earlySacredHeart) score = Math.min(score, 2);
-        return { score, label: labels[score], reasons, steps };
+        return { score, label: labels[score], reasons, steps, devilPlan };
     }
 
     root.TSA.guide = { evaluate, roomLabel };

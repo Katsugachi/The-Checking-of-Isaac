@@ -209,6 +209,7 @@
             }
         }
         const pending = new Set(s.pickups || []);
+        const history = { devilVisited: !!s.devilVisited, devilSpawned: !!s.devilVisited };
         for (let n = 1; n <= (s.greed ? 7 : route.length); n++) {
             if (!s.greed && route[n - 1] === SKIP) continue;
             if (bag) {
@@ -238,13 +239,15 @@
             else if (pools) visitItemRooms(f, pools, data, o.rerolls ? rerollModule() : null, o.rerolls | 0,
                 { owns, run: r, deals: o.deals });
             if (supply && !s.greed) T.layouts.populate(f, data.layouts, supply);
-            if (o.deals && !s.greed) f.deals = dealsOf(r, f, pools, s, owns);
+            if (o.deals && !s.greed) f.deals = dealsOf(r, f, pools, s, owns, history);
             if (runPickups) f.drops = dropsOf(f, pools, data, s, A, runPickups);
             if (bag) inventory.plan(f, bag, pools, s.actions?.[n] || [], rerollModule());
+            if (f.deals?.visit && !s.greed) dealsModule().recordVisit(history, f);
             floors.push(f);
         }
         if (o.planetariums) for (const f of floors) addPlanetariumVariant(f, startSeed, data, settings, route, o, s);
-        return { floors, held: start.held, eden: kit, blessing: start.blessing, warnings: pools ? pools.warnings.slice() : [] };
+        return { startSeed, route, floors, held: start.held, eden: kit, blessing: start.blessing,
+            warnings: pools ? pools.warnings.slice() : [] };
     }
 
     /* A Planetarium that missed its roll: the floor as it is built when the chance beats the roll (the same run up
@@ -261,13 +264,12 @@
     }
 
     /* Devil and Angel Room behind the floor's boss, plus the door chance in three plain cases (no red-heart damage on
-     * the floor / red-heart damage before the boss only / in the boss fight), assuming no deal door on the two floors
-     * before (that would scale the chance by 0.25 / 0.5) */
-    function dealsOf(r, f, pools, s, owns) {
+     * the floor / red-heart damage before the boss only / in the boss fight). Only recorded visits count here. */
+    function dealsOf(r, f, pools, s, owns, history) {
         const D = dealsModule();
         if (!D) return null;
         const cycles = inventory.cycles(s.character, owns);
-        const d = D.dealRooms(r, f, pools, { history: { devilVisited: !!s.devilVisited }, cycles });
+        const d = D.dealRooms(r, f, pools, { history, owns, cycles });
         if (!d.possible) return d;
         // A recorded action in a deal commits the whole room, including rejected faces.
         for (const action of s.actions?.[f.n] || []) {
@@ -281,7 +283,8 @@
             break;
         }
         const chance = (floorHit, bossHit) => D.devilChance(D.chanceState(f, {
-            owns, bossRedDamage: bossHit, levelFlags: floorHit ? 1 << D.LEVEL_FLAG.REDHEART_DAMAGED : 0,
+            owns, lastDealStage: history.lastDealStage, bossRedDamage: bossHit,
+            levelFlags: floorHit ? 1 << D.LEVEL_FLAG.REDHEART_DAMAGED : 0,
         }));
         d.doorChances = { clean: chance(false, false), floorHit: chance(true, false), bossHit: chance(true, true) };
         return d;

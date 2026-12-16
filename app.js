@@ -494,8 +494,11 @@
     const panel = $('guide');
     panel.hidden = false;
     const body = clear($('guide-body'));
-    const guide = TSA.guide.evaluate(result, settingsFor(c), { items: data.itemsData, layouts: data.layouts }, bossName);
+    const guide = TSA.guide.evaluate(result, settingsFor(c), {
+      items: data.itemsData, layouts: data.layouts, rooms: data.rooms, eden: data.eden,
+    }, bossName);
     body.appendChild(h('strong', '', guide.score + '/5 · ' + guide.label));
+    if (guide.devilPlan) body.appendChild(h('p', '', guide.devilPlan.opening));
     body.appendChild(h('p', 'muted', 'Estimate assuming the purchases and room visits below. 1 is a free win and 5 is very hard.'));
     if (c.greed) body.appendChild(h('p', 'muted', 'Checks current stock and up to 10 refills per slot for money loops and D20 setups. Record purchases with Buy to recalculate later offers.'));
     for (const reason of guide.reasons) body.appendChild(h('p', '', reason));

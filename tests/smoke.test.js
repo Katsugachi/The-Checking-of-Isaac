@@ -343,6 +343,52 @@ function walkthrough(seed, plain, count = 4) {
   return TSA.guide.evaluate(run, settings, data, String);
 }
 
+test('J460 fresh Isaac saves the first door for Brimstone on Caves I', () => {
+  const opts = { character: 0, unlocks: 'none' };
+  const guide = walkthrough('B911 XX42', opts, 12);
+  assert.match(guide.devilPlan.opening, /Save your 100% door for Brimstone on Caves I.*Basement II \(before boss\)/);
+  assert.match(guide.steps[1].advice.join(' '), /before entering the boss room.*36%.*92.39%/);
+  assert.match(guide.steps[2].advice.join(' '), /100%.*92.41%.*Brimstone \(2♥ base cost\)/);
+  const room = analyze('B911 XX42', opts).floors[2].deals.devil;
+  assert.equal(room.variant, 20);
+  assert.deepEqual(room.pickups.map(p => [p.item, p.price]), [[503, -1], [431, -1], [118, -2]]);
+  assert.ok(guide.devilPlan.targets.every(t => t.n <= 6));
+});
+
+test('a low door roll needs boss damage and every intervening floor gets a reminder', () => {
+  const guide = walkthrough('B911 XTNJ', { character: 0 }, 8);
+  assert.match(guide.devilPlan.opening, /Mom's Knife on Womb I/);
+  assert.match(guide.steps[1].advice.join(' '), /during the boss fight.*1%.*16.34%/);
+  for (const step of guide.steps.slice(2, 6)) assert.match(step.advice.join(' '), /before entering the boss room/);
+});
+
+test('damage advice respects health, forced doors and nonstandard modes', () => {
+  for (const extra of [{ lowHealth: true }, { fullHealth: false }, { character: 10 }, { character: 4 },
+    { character: 31 }, { character: 23 }, { greed: true }, { greedier: true },
+    { pickups: [{ item: 215, floor: 1 }] }, { pickups: [{ item: 499, floor: 1 }] }]) {
+    const guide = walkthrough('B911 XX42', { character: 0, unlocks: 'none', ...extra }, 4);
+    assert.doesNotMatch(guide.devilPlan?.opening || '', /red-heart hit|Save your 100%/);
+    assert.doesNotMatch(guide.steps.flatMap(s => s.advice).join(' '), /take one red-heart hit/);
+  }
+});
+
+test('later Devil recommendations replay purchases and use reduced chances after a door', () => {
+  const guide = walkthrough('B911 XXLJ', { character: 0 }, 8);
+  const { opening, targets } = guide.devilPlan;
+  assert.match(opening, /Twisted Pair.*Dark Matter.*Judas' Shadow/);
+  assert.deepEqual(targets.map(t => t.n), [3, 4, 5]);
+  assert.match(guide.steps[3].advice.join(' '), /33.75%.*12.8%.*Dark Matter/);
+  const actions = {};
+  for (const t of targets) {
+    actions[t.n] = [t.action];
+    const floor = analyze('B911 XXLJ', { character: 0, actions }).floors[t.n - 1];
+    assert.equal(floor.plan.taken[0].item, t.action.item);
+    assert.equal(Math.min(1, floor.deals.doorChances.clean), t.chance);
+  }
+  const after = walkthrough('B911 XXLJ', { character: 0, actions }, 8);
+  assert.ok(!after.devilPlan?.targets.some(t => t.n <= 5));
+});
+
 test('Magdalene scores a sixth-hit Sacred Heart only with enough healing', () => {
   const maggy = { character: 1, unlocks: 'all' };
   const seed = 'B906 AQ3F';
