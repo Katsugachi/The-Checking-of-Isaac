@@ -434,12 +434,12 @@
                 const bossId = extra ? extra.id : (f.boss.id < 0 ? bossRoom.subtype : f.boss.id);
                 if (rewardStage === MOM_STAGE) {
                     // Mom's photos are one fixed choice, independent of the boss pool.
-                    const photos = [ITEM.POLAROID, ITEM.NEGATIVE].filter(id =>
-                        pools.achievementUnlocked(pools.config(id)[items.IC.ACHIEVEMENT]));
-                    if (photos.length) {
-                        const [item, ...others] = photos;
-                        const reward = { bossId, room: bossRoom.id, item, source: 'photos',
-                            options: others.map(item => ({ item })) };
+                    const award = new rng.IsaacRNG(bossRoom.seeds.award, spawn.AWARD_SHIFT);
+                    const [photo, ...options] = [ITEM.POLAROID, ITEM.NEGATIVE]
+                        .filter(id => pools.achievementUnlocked(pools.config(id)[items.IC.ACHIEVEMENT]))
+                        .map(item => ({ item, itemSeed: award.next() }));
+                    if (photo) {
+                        const reward = { bossId, room: bossRoom.id, ...photo, source: 'photos', options };
                         f.rewards.push(reward);
                         if (!f.reward) f.reward = reward;
                     }

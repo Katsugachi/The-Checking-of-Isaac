@@ -456,6 +456,18 @@ test('Mom only offers unlocked photos and either choice consumes both stands', (
   assert.equal(magdaleneHard({ ach: {}, noCurses: true })[5].rewards.length, 0);
 });
 
+test('J460 photo seeds drive Spindown on both stands', () => {
+  const before = magdaleneHard({ character: 21 })[5];
+  const photos = before.plan.offers.filter(o => o.type === 5);
+  const seeds = [2420613386, 532833074];
+  assert.deepEqual(photos.map(o => o.p.itemSeed), seeds);
+  const spin = { key: photos[0].key, item: 327, spin: true };
+  const after = magdaleneHard({ character: 21, actions: { 6: [spin] } })[5];
+  const spun = after.plan.offers.filter(o => o.type === 5);
+  assert.deepEqual(spun.map(o => o.p.initSeed), seeds.map(TSA.reroll.morphSeed));
+  assert.equal(spun[0].faces.length, 2);
+});
+
 test('Tainted Cain can take either quest photo but receives no ordinary pedestal items', () => {
   const character = 23;
   const floors = magdaleneHard({ character });
