@@ -803,7 +803,7 @@
     const bits = [`${f.rooms.length} rooms`];
     if (f.xl) bits.push('XL');
     if (f.curse) heading.appendChild(h('span', '', curseNames(f.curse).join(', ')));
-    if (!f.greed && f.n > 1 && f.n !== 9) heading.appendChild(entryResources(f));
+    if (!f.greed && f.n > 1 && f.stage !== 9) heading.appendChild(entryResources(f));
     heading.appendChild(h('span', '', bits.join(' · ')));
     card.appendChild(heading);
 

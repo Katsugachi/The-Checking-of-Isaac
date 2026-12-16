@@ -791,7 +791,9 @@
             }
             for (const reward of f.rewards || []) {
                 if (reward.source === 'photos') {
-                    if (!recorded && !crafting && result.route?.[10] && result.route[9] === result.route[10]) {
+                    const throughWomb = result.floors.some(floor => floor.stage === 8 && floor.lane === 'main' ||
+                        floor.stage === 7 && floor.xl && floor.lane === 'main');
+                    if (throughWomb && !recorded && result.route?.[10] && result.route[9] === result.route[10]) {
                         const photo = result.route[10] === 'alt' ? 327 : 328;
                         if ([reward, ...reward.options].some(p => p.item === photo)) {
                             advice.push('After Mom, take ' + name(photo) + (photo === 327

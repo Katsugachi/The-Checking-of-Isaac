@@ -456,6 +456,14 @@ test('Mom only offers unlocked photos and either choice consumes both stands', (
   assert.equal(magdaleneHard({ ach: {}, noCurses: true })[5].rewards.length, 0);
 });
 
+test('the Corpse path has a generated floor nine and no Cathedral photo advice', () => {
+  const run = analyze('TMB1 WBZ6', { character: 1, hard: true, noCurses: true }, 'alt');
+  assert.equal(run.floors[8].stage, 8);
+  assert.equal(run.floors[8].name, 'Corpse II');
+  const guide = TSA.guide.evaluate(run, { character: 1, hard: true, noCurses: true }, data, String);
+  assert.doesNotMatch(guide.steps.flatMap(s => s.advice).join(' '), /through the Cathedral|through Sheol/);
+});
+
 test('Magdalene scores a sixth-hit Sacred Heart only with enough healing', () => {
   const maggy = { character: 1, unlocks: 'all' };
   const seed = 'B906 AQ3F';
