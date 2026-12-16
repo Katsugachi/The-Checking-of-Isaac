@@ -520,6 +520,19 @@ test('Tainted Isaac picks one face, replaces the selected passive and drops its 
   assert.doesNotMatch(guide.reasons.join(' '), /Spoon Bender/);
 });
 
+test('Downpour alternate treasure stands are a single choice even with four faces', () => {
+  const run = actions => analyze('B911 XYWA', { character: 21, actions }, 'alt').floors[1];
+  const floor = run({});
+  const treasure = floor.items.find(g => g.type === 4);
+  assert.equal(treasure.choice, true);
+  const stands = floor.plan.offers.filter(o => o.type === 4);
+  assert.equal(stands.length, 2);
+  const actions = stands.map(o => ({ key: o.key, item: o.faces[1].item, face: 1 }));
+  const after = run({ 2: actions }).plan;
+  assert.deepEqual(after.taken.map(p => p.item), [actions[0].item]);
+  assert.ok(!after.offers.some(o => o.type === 4 && o.available));
+});
+
 test('Birthright grants four additional passive slots only to Tainted Isaac', () => {
   const pickups = [619, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(item => ({ item, floor: 1 }));
   const isaac = analyze('B911 XYWA', { character: 21, pickups }).floors[0].plan;

@@ -379,8 +379,9 @@
             const pickups = rec ? spawn.roomPickups(roomPools, rec, room.seeds.spawn, { cycles }) : [];
             addRerolls(pickups, rec, roomPools);
             if (pickups.length || room.greedLayout) {
-                // choice: an "options" Treasure Room (layout subtype 1 or 3) – only one of its items can be taken
-                const choice = room.type === RT.TREASURE && (at.subtype === OPTIONS_SUBTYPE[0] || at.subtype === OPTIONS_SUBTYPE[2]);
+                // Alt-path treasure rooms can have a blind choice even in subtype 0.
+                const choice = room.type === RT.TREASURE && (at.subtype === OPTIONS_SUBTYPE[0] ||
+                    at.subtype === OPTIONS_SUBTYPE[2] || (fl.isAlt(f.type) && pickups.filter(p => p.item).length > 1));
                 const encounter = room.greedLayout && (at.subtype === 11 ? 'Super Greed' : 'Greed');
                 f.items.push({ room: room.id, type: room.type, encounter, pickups, shop: pickups.shop || null, skipped: !!room.skipped,
                     unentered, moreOptions: !!room.optionsLayout, choice });
