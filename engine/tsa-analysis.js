@@ -242,6 +242,9 @@
             if (o.deals && !s.greed) f.deals = dealsOf(r, f, pools, s, owns, history);
             if (runPickups) f.drops = dropsOf(f, pools, data, s, A, runPickups);
             if (bag) inventory.plan(f, bag, pools, s.actions?.[n] || [], rerollModule());
+            if (!s.greed && f.deals?.possible && !f.deals.visit) {
+                f.deals.doorChances = doorChances(f, owns, history);
+            }
             if (f.deals?.visit && !s.greed) dealsModule().recordVisit(history, f);
             floors.push(f);
         }
@@ -282,12 +285,17 @@
             d.visit = which;
             break;
         }
+        if (d.visit) d.doorChances = doorChances(f, owns, history);
+        return d;
+    }
+
+    function doorChances(f, owns, history) {
+        const D = dealsModule();
         const chance = (floorHit, bossHit) => D.devilChance(D.chanceState(f, {
             owns, lastDealStage: history.lastDealStage, bossRedDamage: bossHit,
             levelFlags: floorHit ? 1 << D.LEVEL_FLAG.REDHEART_DAMAGED : 0,
         }));
-        d.doorChances = { clean: chance(false, false), floorHit: chance(true, false), bossHit: chance(true, true) };
-        return d;
+        return { clean: chance(false, false), floorHit: chance(true, false), bossHit: chance(true, true) };
     }
 
     /* fewest Treasure Rooms left out on earlier floors (no Planetarium entered yet) that beat the roll; -1: none */

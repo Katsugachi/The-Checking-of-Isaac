@@ -372,6 +372,15 @@ test('damage advice respects health, forced doors and nonstandard modes', () => 
   }
 });
 
+test('a recorded Goat Head stops damage advice on the pickup floor', () => {
+  const seed = 'B911 SW7N';
+  const opts = { character: 21, actions: { 2: [{ key: 'room14:0', item: 215 }] } };
+  const floor = analyze(seed, opts).floors[1];
+  assert.equal(floor.plan.taken[0].item, 215);
+  assert.ok(floor.deals.doorChances.bossHit >= 1);
+  assert.doesNotMatch(walkthrough(seed, opts, 12).steps[1].advice.join(' '), /take one red-heart hit/);
+});
+
 test('later Devil recommendations replay purchases and use reduced chances after a door', () => {
   const guide = walkthrough('B911 XXLJ', { character: 0 }, 8);
   const { opening, targets } = guide.devilPlan;

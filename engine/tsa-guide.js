@@ -385,7 +385,9 @@
             if (index >= floors.length) return;
             const f = floors[index];
             const d = f.deals;
-            const entries = f.plan.shop.entries;
+            // The search starts after the last recorded deal. On unvisited
+            // floors, include the player's room pickups and D4 changes.
+            const entries = f.plan.entries;
             const owns = id => entries.some(p => p.item === id);
             const st = D.chanceState(f, { ...state, owns, count: id => entries.filter(p => p.item === id).length });
             const clean = D.devilChance(st);
