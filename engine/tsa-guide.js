@@ -36,7 +36,7 @@
         16: 'Swing the bone club up close and switch to the Soul for enemies across gaps. Use the skeleton body as cover before switching back.',
         18: 'Start building wisps before difficult rooms. Soul hearts charge your active instead of shielding red health.',
         19: 'Move one twin at a time through narrow gaps. Give defensive items to the weaker twin and keep both in firing range.',
-        21: 'Watch both pedestal faces before choosing. Reserve the eight passive slots for lasting effects and swap out spent pickups first.',
+        21: 'Watch the pedestal cycle before taking one item. You have eight passive slots, or twelve with Birthright. Actives and quest items are separate.',
         22: 'Finish enemies at contact range to make temporary hearts, then pick them up before they disappear. Save Yum Heart for real health loss.',
         23: 'Bag surplus pickups for crafting. Keep early keys and bombs needed to open rooms with more ingredients.',
         24: 'Time Dark Arts through enemies just before an attack lands. Cross several enemies before ending the dash for a larger damage boost.',
@@ -362,7 +362,7 @@
             const label = step.item ? name(step.item) : '2 of Diamonds';
             if (step.slot == null) return label;
             return 'slot ' + (step.slot + 1) + ' × ' + step.count + ' for ' + label +
-                (step.face ? ' (choose the alternate on the last buy)' : '');
+                (step.face ? ' (choose the alternate ' + step.face + ' on the last buy)' : '');
         });
         const setup = buys.length ? 'Before any other purchases, buy ' + buys.join(', then ') + ' (' + plan.cost + '¢ total). ' : '';
         const source = battery.slot == null ? 'the shop' : 'slot ' + (battery.slot + 1);
@@ -396,6 +396,37 @@
         }
         const priority = p => quality(p) + (carries.has(p.item) ? 3 : 0) + (protection.has(p.item) ? 1 : 0)
             + (earlyUpgrades.has(p.item) ? 1 : 0) - (risky.has(p.item) ? 3 : 0);
+        function diceTips(f, advice) {
+            if (!f.plan || crafting) return;
+            if (activeItem === 723) {
+                let bestSpin;
+                for (const offer of f.plan.offers) {
+                    if (!offer.available && !(f.greed && offer.type === 2)) continue;
+                    for (const face of offer.faces) {
+                        const index = face.spins.findIndex(item => item && !active(item) && priority({ item }) >= 4 &&
+                            priority({ item }) > priority(face));
+                        if (index < 0 || (bestSpin && bestSpin.index <= index)) continue;
+                        bestSpin = { index, face, offer };
+                    }
+                }
+                if (bestSpin) {
+                    const { index, face, offer } = bestSpin;
+                    const at = offer.room == null ? offer.source + ' deal' : roomLabel(f.rooms.find(r => r.id === offer.room));
+                    advice.push('Spindown option at ' + at + ' · ' + [face.item, ...face.spins.slice(0, index + 1)].map(name).join(' → ') +
+                        '. Allow ' + (index + 1) + (index ? ' uses' : ' use') + ' and check the visible face before each roll.');
+                }
+            }
+            if (activeItem === 284 || activeItem === 489) {
+                const change = f.plan.preview.find(p => priority(p) >= 4 && priority(p) > priority({ item: p.from }));
+                if (change) advice.push('D4 could turn ' + name(change.from) + ' into ' + name(change.item) +
+                    '. Check the other passive replacements in Inventory & dice before committing.');
+            }
+            if (isDie(activeItem)) {
+                const chest = f.plan.drops.find(p => p.variant === 50 || p.variant === 60);
+                if (chest) advice.push('D20 at ' + roomLabel(chest.room) + ' · leave the pickup at (' + chest.x + ', ' + chest.y +
+                    ') for a possible chest. Collect any supplies you need before rolling.');
+            }
+        }
         // Tainted characters' fixed actives use the pocket, but Eden's
         // rolled active and Eden's Blessing use the normal active slot.
         const pocket = character >= 21 ? root.TSA.analysis.startItems(character, settings.unlocked) : [];
@@ -412,23 +443,49 @@
         let diamondsSource = '';
         let toughest = null;
 
+        const points = new Map();
+        const slots = () => [...kit.keys()].filter(id => root.TSA.inventory.occupiesSlot(data.items.items, id));
+        const capacity = () => root.TSA.inventory.limit(character, id => held.has(id));
+        function remove(id) {
+            power -= points.get(id) || 0;
+            points.delete(id);
+            kit.delete(id);
+            held.delete(id);
+            if (activeItem === id) activeItem = null;
+        }
+        function fits(p, advice) {
+            if (character !== 21 || !root.TSA.inventory.occupiesSlot(data.items.items, p.item)) return true;
+            const current = slots();
+            if (current.length < capacity()) return true;
+            const weakest = current.reduce((a, b) => priority({ item: a }) <= priority({ item: b }) ? a : b);
+            if (kit.has(p.item) || priority(p) <= priority({ item: weakest })) return false;
+            advice.push('Select ' + name(weakest) + ' to swap out before taking ' + sentence(name(p.item)));
+            remove(weakest);
+            return true;
+        }
         function add(p, floor) {
             if (!p.item || kit.has(p.item)) return;
             kit.set(p.item, floor);
             held.add(p.item);
             const weight = floor <= 2 ? 1 : floor <= 4 ? 0.7 : 0.4;
             if (active(p.item) && floor) activeItem = p.item;
-            power += weight * ([0, 0.1, 0.35, 0.85, 1.6][quality(p)] + (earlyUpgrades.has(p.item) ? 0.35 : 0)
+            const value = weight * ([0, 0.1, 0.35, 0.85, 1.6][quality(p)] + (earlyUpgrades.has(p.item) ? 0.35 : 0)
                 + (carries.has(p.item) ? 1.8 : 0) + (protection.has(p.item) ? 0.9 : 0));
+            points.set(p.item, value);
+            power += value;
         }
         for (const item of held) add({ item }, 0);
+        const recordedThrough = Math.max(0, ...result.floors.filter(f => f.plan &&
+            (settings.actions?.[f.n]?.length || (character === 21 && settings.purchases?.[f.n]?.length))).map(f => f.n));
+        if (recordedThrough) reasons.push('Using your recorded inventory through floor ' + recordedThrough + '. Later floors use suggested pickups.');
+        const pending = new Set(settings.pickups || []);
         if (crafting) reasons.push('Crafting depends on pickup choices. The rating counts ingredient opportunities and excludes uncrafted pedestals.');
         for (const f of result.floors) {
             const advice = [];
             const explain = id => itemTips[id] ? ' ' + itemTips[id] : '';
             const supplies = [];
             for (const [bit, text] of curseTips) if (f.curse & bit) advice.push(text);
-            if (standard && f.n === 1) {
+            if ((standard || character === 21) && f.n === 1) {
                 let start = characterTips[character];
                 if (character === 0 && !held.has(105)) start = 'Save Isaac’s starting bomb for the marked secret room or a tinted rock.';
                 if (character === 14 && !held.has(349)) start = 'Leave spare pennies for healing. Avoid spending your last coin at a shop if the room still has enemies.';
@@ -440,7 +497,18 @@
                 if (start && !(character === 1 && (f.sacrifice?.angel || f.sacrifice?.item))) advice.push(start);
                 if (character === 31) advice.push('Item previews may change when a lower-quality item gets rerolled.');
             }
-            for (const p of settings.pickups || []) if (p.floor <= f.n) add(p, f.n);
+            const recorded = f.n <= recordedThrough && f.plan;
+            const constrained = [...pending].filter(p => p.floor <= f.n);
+            for (const p of constrained) pending.delete(p);
+            if (recorded || (constrained.length && f.plan && character === 21)) {
+                const actual = new Set(f.plan.entries.map(p => p.item));
+                for (const id of kit.keys()) if (!actual.has(id)) remove(id);
+                for (const entry of f.plan.entries) add(entry, f.n);
+                for (const p of f.plan.taken) if (p.dropped) advice.push('Swap ' + name(p.dropped) + ' for ' + sentence(name(p.item)));
+                if (f.plan.rolls.length) advice.push('D4 rerolled ' + f.plan.rolls.length + ' passive items. Recheck your synergies.');
+            } else {
+                for (const p of constrained) add(p, f.n);
+            }
             for (const group of f.items) {
                 if (group.unentered || group.skipped) continue;
                 const room = f.rooms.find(r => r.id === group.room);
@@ -453,7 +521,7 @@
                     const stock = group.stock || group.pickups;
                     supplies.push(...stock);
                     if (crafting) continue;
-                    for (const p of group.bought || []) add(p, f.n);
+                    if (!recorded) for (const p of group.bought || []) add(p, f.n);
                     if (f.greed && !coinLoop) {
                         if (group.bought.some(isDiamonds)) diamondsSource = f.name + ' shop';
                         const cardRoom = f.rooms.find(r => !r.skipped && r.type !== 2 &&
@@ -473,7 +541,7 @@
                         }
                     }
                     const pick = best(stock);
-                    if (pick && priority(pick) >= 3 && (!activeItem || !active(pick.item)) && !group.bought?.length) {
+                    if (!recorded && pick && priority(pick) >= 3 && (!activeItem || !active(pick.item)) && !group.bought?.length && fits(pick, advice)) {
                         advice.push('Save ' + pick.price + '¢ for ' + name(pick.item) + ' at ' + at +
                             (pick.sale ? ' while it is on sale.' : '.') + explain(pick.item));
                         add(pick, f.n);
@@ -481,7 +549,7 @@
                     continue;
                 }
                 const pick = best(group.pickups);
-                if (!pick || ![4, 24].includes(group.type)) continue;
+                if (recorded || !pick || ![4, 24].includes(group.type)) continue;
                 if (crafting) {
                     power += f.n <= 4 ? 0.6 : 0.25;
                     continue;
@@ -515,6 +583,7 @@
                     advice.push('Pass on ' + name(pick.item) + ' at ' + at + ' to preserve the current build.');
                     continue;
                 }
+                if (!fits(pick, advice)) continue;
                 const action = pick.otherFace ? 'Wait for ' + name(pick.otherFace) + ' to cycle to ' : group.choice ? 'Choose ' : 'Take ';
                 const key = f.greed && room.index === 85;
                 if (key || group.choice || priority(pick) >= 2 || pick.otherFace || itemTips[pick.item]) {
@@ -530,7 +599,7 @@
                     }
                 }
             }
-            const sacrifice = standard && sacrificeAdvice(f, settings, held, supplies, best, name);
+            const sacrifice = !recorded && standard && sacrificeAdvice(f, settings, held, supplies, best, name);
             if (sacrifice) {
                 advice.push(sacrifice.tip);
                 if (sacrifice.item) {
@@ -592,13 +661,14 @@
             }
             for (const reward of f.rewards || []) {
                 const choice = best([reward, ...(reward.options || [])]);
-                if (!choice || crafting || risky.has(choice.item) || (activeItem && active(choice.item))) continue;
+                if (recorded || !choice || crafting || risky.has(choice.item) || (activeItem && active(choice.item)) || !fits(choice, advice)) continue;
                 add(choice, f.n);
                 if (choice.otherFace || priority(choice) >= 3 || reward.options?.length) {
                     advice.push('After ' + (reward.bossId != null ? bossName(reward.bossId) : bosses[0]) +
                         (choice.otherFace ? ', wait for ' : ', take ') + sentence(name(choice.item)) + explain(choice.item));
                 }
             }
+            diceTips(f, advice);
             if (standard) power += technique(character, { f, held, kit, supplies, bosses, advice, name, familiar, peak, activeItem });
             const unique = advice.filter(text => {
                 if (text.startsWith('Curse of')) return true;
@@ -606,7 +676,8 @@
                 suggested.add(text);
                 return true;
             });
-            steps.push({ name: f.name, advice: unique });
+            const inventory = character === 21 ? { slots: recorded ? f.plan.slots : slots(), capacity: capacity() } : null;
+            steps.push({ name: f.name, advice: unique, inventory });
         }
         for (const [a, b, tip] of synergies) {
             if (!kit.has(a) || !kit.has(b)) continue;

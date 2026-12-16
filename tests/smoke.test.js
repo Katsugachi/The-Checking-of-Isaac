@@ -500,3 +500,94 @@ test('Tainted Eden can use a starting D20 with a battery shop', () => {
   const guide = walkthrough('B911 6SS3', { character: 30, greed: true });
   assert.match(guide.steps.flatMap(s => s.advice).join(' '), /Use D20, recharge/);
 });
+
+test('Tainted Isaac picks one face, replaces the selected passive and drops its scoring credit', () => {
+  const pickups = [1, 2, 3, 4, 5, 6, 7, 8, 238, 723].map(item => ({ item, floor: 1 }));
+  const actions = { 1: [
+    { key: 'room2:0', face: 1, item: 473, replace: 3 },
+    { key: 'room2:0', face: 0, item: 323 },
+  ] };
+  const settings = { character: 21, pickups, actions };
+  const run = analyze('B911 XYWA', settings);
+  const plan = run.floors[0].plan;
+  assert.deepEqual(plan.slots, [1, 2, 4, 5, 6, 7, 8, 473]);
+  assert.deepEqual(plan.taken.map(p => p.dropped), [3]);
+  assert.ok([238, 723].every(item => plan.entries.some(p => p.item === item)));
+  assert.deepEqual(run.floors[1].plan.slots, plan.slots);
+  const guide = TSA.guide.evaluate(run, settings, data, String);
+  assert.deepEqual(guide.steps[0].inventory.slots, plan.slots);
+  assert.ok(guide.steps.every(s => s.inventory.slots.length <= 8));
+  assert.doesNotMatch(guide.reasons.join(' '), /Spoon Bender/);
+});
+
+test('Birthright grants four additional passive slots only to Tainted Isaac', () => {
+  const pickups = [619, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(item => ({ item, floor: 1 }));
+  const isaac = analyze('B911 XYWA', { character: 21, pickups }).floors[0].plan;
+  assert.equal(isaac.capacity, 12);
+  assert.equal(isaac.slots.length, 12);
+  assert.ok(!isaac.slots.includes(619));
+  const other = analyze('B911 XYWA', { character: 24, pickups }).floors[0].plan;
+  assert.equal(other.capacity, Infinity);
+  assert.equal(other.entries.filter(p => p.item < 619).length, 13);
+  const ordinary = analyze('B911 XYWA', { character: 0, pickups }).floors[0].plan;
+  assert.equal(ordinary.offers[0].faces.length, 2);
+});
+
+test('Glitched Crown gives Tainted Isaac ten shop faces, including on refills', () => {
+  const settings = { character: 21, greed: true, pickups: [{ item: 689, floor: 1 }] };
+  const shop = opts => analyze('B911 XYWA', opts).floors[0].items.find(g => g.stock);
+  const first = shop(settings);
+  assert.equal(first.stock[2].cycle.length, 9);
+  const choice = { slot: 2, face: 9 };
+  const next = first.preview(choice, 1)[0];
+  const bought = shop({ ...settings, purchases: { 1: [choice] } });
+  assert.equal(bought.bought[0].item, first.stock[2].cycle[8]);
+  assert.deepEqual(bought.stock[2], next);
+  assert.equal(next.cycle.length, 9);
+});
+
+test('J460 D4 reproduces seven passive rolls and leaves the active and Key Piece in place', () => {
+  const pickups = [1, 12, 16, 25, 32, 64, 182, 238, 284].map(item => ({ item, floor: 1 }));
+  const settings = { unlocks: 'none', pickups };
+  const expected = [448, 200, 469, 72, 459, 14, 452];
+  const preview = analyze('B911 XYWA', settings).floors[0].plan;
+  assert.deepEqual(preview.preview.map(p => p.item), expected);
+  const applied = analyze('B911 XYWA', { ...settings, actions: { 1: [{ d4: true }] } });
+  assert.deepEqual(applied.floors[0].plan.rolls, preview.preview);
+  assert.deepEqual(applied.floors[1].plan.entries.map(p => p.item), [...expected, 238, 284]);
+  assert.notDeepEqual(applied.floors[0].plan.preview, preview.preview);
+});
+
+test('D20 matches J460 base drops from 32 loose coins and ignores pedestals and opened chests', () => {
+  const variants = Array.from({ length: 32 }, (_, i) =>
+    TSA.reroll.d20({ variant: 20, subtype: 1, initSeed: (i + 1) * 1234567 }).variant);
+  // The 22nd base chest became the special chest variant 51 in the game.
+  assert.deepEqual(variants, [40, 40, 40, 30, 40, 70, 20, 20, 10, 40, 300, 70, 300, 20, 10, 30,
+    30, 20, 20, 40, 30, 50, 40, 20, 20, 10, 40, 20, 40, 40, 30, 40]);
+  for (const variant of [100, 50, 41]) assert.equal(TSA.reroll.d20({ variant, initSeed: 1234567, subtype: 0 }), null);
+  assert.ok(analyze('B911 XYWA').floors[0].plan.drops.length);
+});
+
+test('Spindown matches J460 fresh unlocks, empty stands, protected items and a visible alternate', () => {
+  const pools = TSA.items.createPools(1583, data.items, { unlocked: () => false });
+  const stands = [33, 1, 183, 109, 668].map((item, i) => TSA.reroll.pedestalFrom({ item, initSeed: 1234567 * (i + 9) }));
+  TSA.reroll.useDie(pools, stands, { type: 1 }, 723);
+  assert.deepEqual(stands.map(p => p.item), [31, 0, 182, 108, 668]);
+  assert.deepEqual(TSA.reroll.spindownChain(668, 3, pools), []);
+  const alt = TSA.reroll.pedestalFrom({ item: 446, initSeed: 11111103 });
+  TSA.reroll.useDie(pools, [alt], { type: 1 }, 723, { cycles: 1 });
+  assert.equal(alt.item, 445);
+  assert.equal(alt.initSeed, 4244455471);
+});
+
+test('Spindown updates all Greed shop stands without advancing the purchase stream', () => {
+  const settings = { character: 21, greed: true };
+  const shop = purchases => analyze('B911 XYWA', { ...settings, purchases }).floors[0].items.find(g => g.stock);
+  const initial = shop({});
+  const spun = shop({ 1: [{ slot: 3, face: 1, spin: true }] });
+  assert.equal(spun.stock[3].item, 285);
+  assert.notEqual(initial.stock[2].item, spun.stock[2].item);
+  assert.equal(spun.stock[3].price, initial.stock[3].price);
+  assert.equal(spun.bought.length, 0);
+  assert.equal(spun.preview(3, 1)[0].initSeed, initial.preview(3, 1)[0].initSeed);
+});

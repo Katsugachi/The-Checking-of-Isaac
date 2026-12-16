@@ -12,6 +12,7 @@
     const eden = T.eden || require('./tsa-eden.js');
     const fl = T.floor || require('./tsa-floor.js');
     const rng = T.rng || require('./tsa-rng.js');
+    const inventory = T.inventory || require('./tsa-inventory.js');
     const RT = fl.RT;
     // deal rooms and room drops are only shown on the page; the finder worker loads neither module
     const dealsModule = () => T.deals || root.TSA.deals || (typeof require === 'function' ? require('./tsa-deals.js') : null);
@@ -95,6 +96,7 @@
             luck: Number.isFinite(+p.luck) ? +p.luck : 0, blessings: p.edensBlessing ? 1 : 0,
             taintedKeeper: p.character === CHAR.TAINTED_KEEPER, lazarus: p.character === CHAR.LAZARUS,
             pickups: cleanPickups(p.pickups), purchases: p.purchases || {}, dealVisits: p.dealVisits || {},
+            actions: p.actions || {},
         };
     }
 
@@ -196,22 +198,33 @@
         // cards, pills and trinkets of drops: the run's card/pill availability and its one trinket sequence
         const runPickups = A ? A.createRunPickups(startSeed, { data: data.eden, unlocked: s.unlocked }) : null;
         const floors = [];
-        const taken = new Set();                  // picked-up items already out of the pools
+        const bag = pools && new inventory.Inventory(startSeed, s.character, data.items.items);
+        if (bag) {
+            const fixed = startItems(s.character, s.unlocked);
+            for (const item of start.held) bag.take({ item }, null, fixed.includes(item) && item !== SLOT_ACTIVE[s.character]);
+            r.held = bag.held;
+            if (supply) {
+                supply.inventory = bag;
+                supply.held = bag.held;
+            }
+        }
+        const pending = new Set(s.pickups || []);
         for (let n = 1; n <= (s.greed ? 7 : route.length); n++) {
             if (!s.greed && route[n - 1] === SKIP) continue;
+            if (bag) {
+                for (const p of pending) {
+                    if (p.floor > n) continue;
+                    pending.delete(p);
+                    bag.take(p);
+                    pools.removeCollectible(p.item);
+                }
+                // Run uses held from floor two on. Don't re-add discarded items.
+                r.s.pickups = n === 1 ? s.pickups?.filter(p => p.floor === 1 && bag.held.has(p.item)) : [];
+                pools.ctx.sacredOrb = bag.held.has(ITEM.SACRED_ORB);
+            }
             const f = s.greed ? T.greed.floor(r, n, data.layouts)
                 : r.floor(n, route[n - 1], { forcePlanetarium: o.forcePlanetarium === n });
-            const owns = heldOwns(s, n);
-            // an item someone picked up is out of every pool (it left when its pedestal or drop was made)
-            if (pools) {
-                for (const id of pickedBy(s, n)) {
-                    if (taken.has(id)) continue;
-                    taken.add(id);
-                    pools.removeCollectible(id);
-                    if (supply) supply.held.add(id);
-                }
-                pools.ctx.sacredOrb = owns(ITEM.SACRED_ORB) || !!supply?.held.has(ITEM.SACRED_ORB);
-            }
+            const owns = bag ? id => bag.held.has(id) || !!s.owns?.(id) : heldOwns(s, n);
             // Curse of the Labyrinth: this floor is also the next one (Womb XL even skips ???)
             if (f.xl) {
                 if (n < route.length) route[n] = SKIP;
@@ -221,13 +234,13 @@
             if (s.greed && pools) {
                 T.greed.visit(f, pools, data.layouts, supply, s);
                 if (o.deals && f.waves.length) f.deals = T.greed.dealRooms(f, data.layouts, pools, s.dealVisits?.[n]);
-                for (const item of supply.held) r.held.add(item);
             }
             else if (pools) visitItemRooms(f, pools, data, o.rerolls ? rerollModule() : null, o.rerolls | 0,
                 { owns, run: r, deals: o.deals });
             if (supply && !s.greed) T.layouts.populate(f, data.layouts, supply);
             if (o.deals && !s.greed) f.deals = dealsOf(r, f, pools, s, owns);
             if (runPickups) f.drops = dropsOf(f, pools, data, s, A, runPickups);
+            if (bag) inventory.plan(f, bag, pools, s.actions?.[n] || [], rerollModule());
             floors.push(f);
         }
         if (o.planetariums) for (const f of floors) addPlanetariumVariant(f, startSeed, data, settings, route, o, s);
@@ -253,7 +266,7 @@
     function dealsOf(r, f, pools, s, owns) {
         const D = dealsModule();
         if (!D) return null;
-        const d = D.dealRooms(r, f, pools, { history: { devilVisited: !!s.devilVisited }, cycles: s.character === 21 ? 1 : 0 });
+        const d = D.dealRooms(r, f, pools, { history: { devilVisited: !!s.devilVisited }, cycles: inventory.cycles(s.character, owns) });
         if (!d.possible) return d;
         const chance = (floorHit, bossHit) => D.devilChance(D.chanceState(f, {
             owns, bossRedDamage: bossHit, levelFlags: floorHit ? 1 << D.LEVEL_FLAG.REDHEART_DAMAGED : 0,
@@ -332,7 +345,7 @@
     /* R: TSA.reroll or null; n: D6 uses to look ahead. A die rerolls every pedestal of the room together, on a copy of
      * the pools as they are right after the room was entered. env: { owns (on this floor), run, deals }. */
     function visitItemRooms(f, pools, data, R, n, env) {
-        const cycles = env.run.s.character === 21 ? 1 : 0;
+        const cycles = inventory.cycles(env.run.s.character, env.owns);
         const stepOf = c => ({ item: c.item, price: c.price, deleted: !!c.deleted });
         const addRerolls = (list, room, roomPools) => {
             const peds = list.filter(p => p.item);

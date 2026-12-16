@@ -15,7 +15,7 @@
     const { SLOT } = spawn;
 
     // dice
-    const DIE = { D6: 105, ETERNAL_D6: 609, D100: 283, SPINDOWN: 723 };
+    const DIE = { D6: 105, D20: 166, D4: 284, ETERNAL_D6: 609, D100: 283, SPINDOWN: 723 };
 
     // RNG shift indices
     const MORPH_SEED_SHIFT = 7;              // (1, 21, 20) Morph without keepSeed: InitSeed → next InitSeed
@@ -238,11 +238,35 @@
     function spindownChain(id, n, pools) {
         const out = [];
         let cur = id;
-        for (let k = 0; k < n && cur > 0; k++) {
+        for (let k = 0; k < n && canReroll(cur); k++) {
             cur = spindown(cur, pools);
             out.push(cur);
         }
         return out;
+    }
+
+    // D20 checks for a chest before morphing a loose pickup. The ordinary
+    // drop table excludes chests and collectibles (76 total weight).
+    const CHESTS = new Set([50, 51, 52, 53, 54, 55, 56, 57, 58, 60, 360]);
+    const D20_EXCLUDED = new Set([41, 100, 150, 340, 370, 380, 390]);
+    const D20_DROPS = [[20, 20], [10, 15], [30, 15], [40, 15], [70, 4], [300, 4], [90, 2], [350, 1]];
+    const DROP_NAMES = { 10: 'Heart', 20: 'Coin', 30: 'Key', 40: 'Bomb', 50: 'Chest', 60: 'Locked chest',
+        70: 'Pill', 90: 'Battery', 300: 'Card or rune', 350: 'Trinket' };
+
+    function d20(p) {
+        if (!p.initSeed || p.item || p.price || p.slot != null || D20_EXCLUDED.has(p.variant)) return null;
+        const chest = CHESTS.has(p.variant);
+        if (chest && !p.subtype) return null;
+        const random = new IsaacRNG(p.initSeed, 61);
+        const seed = morphSeed(p.initSeed);
+        if ((chest && random.randomInt(5) !== 0) || random.randomInt(10) === 0) {
+            return { variant: random.randomInt(4) ? 50 : 60, seed };
+        }
+        let roll = step(step(seed, PICKUP_SHIFT), PICKUP_SHIFT) % 76;
+        for (const [variant, weight] of D20_DROPS) {
+            if (roll < weight) return { variant, seed };
+            roll -= weight;
+        }
     }
 
     /* ---------------------------------------------- One use of a die ---------------------------------------------- */
@@ -344,7 +368,8 @@
     /* --------------------------------------------------- Export --------------------------------------------------- */
 
     const reroll = {
-        DIE, useDie, rerollChains, rerollChain, eternalFromD6, spindown, spindownChain, spindownAvailable, eternalDeletes, morphSeed,
+        DIE, d20, dropName: variant => DROP_NAMES[variant], useDie, rerollChains, rerollChain, eternalFromD6,
+        spindown, spindownChain, spindownAvailable, eternalDeletes, morphSeed,
         canReroll, pedestalFrom, bossPedestals, MORPH_SEED_SHIFT, ETERNAL_DELETE_SHIFT,
     };
 
