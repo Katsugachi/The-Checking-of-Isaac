@@ -610,7 +610,15 @@
     if (!next) return;
     next.open = true;
     next.querySelector('select')?.focus({ preventScroll: true });
-    window.scrollBy(0, next.getBoundingClientRect().top - offset);
+    requestAnimationFrame(() => {
+      if (!next.isConnected) return;
+      const header = document.querySelector('.topbar');
+      const top = getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().bottom : 0;
+      const controls = next.querySelector('.stock-controls').getBoundingClientRect();
+      const panelTop = next.getBoundingClientRect().top;
+      const bottom = window.innerHeight - (controls.bottom - panelTop) - 8;
+      window.scrollBy(0, panelTop - Math.max(top + 8, Math.min(offset, bottom)));
+    });
   }
 
   function restocks(f, group) {
