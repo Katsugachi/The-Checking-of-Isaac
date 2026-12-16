@@ -605,6 +605,19 @@ test('Spindown matches J460 fresh unlocks, empty stands, protected items and a v
   assert.equal(alt.initSeed, 4244455471);
 });
 
+test('Tainted Cain purchases replenish the shop without granting D4 targets', () => {
+  for (const greedier of [false, true]) {
+    const settings = { character: 23, greed: true, greedier };
+    const before = analyze('B911 XYWA', settings).floors[0];
+    const shop = before.items.find(g => g.stock);
+    const after = analyze('B911 XYWA', { ...settings, purchases: { 1: [3] } }).floors;
+    assert.deepEqual(after[0].items.find(g => g.stock).stock[3], shop.preview(3, 1)[0]);
+    assert.deepEqual(after[0].plan.entries, before.plan.entries);
+    assert.deepEqual(after[1].plan.entries, before.plan.entries);
+    assert.deepEqual(after[0].plan.preview, []);
+  }
+});
+
 test('Spindown updates all Greed shop stands without advancing the purchase stream', () => {
   const settings = { character: 21, greed: true };
   const shop = purchases => analyze('B911 XYWA', { ...settings, purchases }).floors[0].items.find(g => g.stock);

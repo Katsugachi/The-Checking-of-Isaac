@@ -131,6 +131,9 @@
     }
 
     function buy(pickup, supply, pools, selection) {
+        // Tainted Cain breaks purchased pedestals into crafting ingredients.
+        // The shop still replenishes the slot, but no collectible is equipped.
+        if (supply.settings.character === 23 && pickup.item) return;
         if (pickup.item) {
             if (supply.inventory) supply.inventory.take(pickup, selection.replace);
             else supply.held.add(pickup.item);
