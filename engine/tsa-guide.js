@@ -623,9 +623,13 @@
                 mentionedPills.add(p.effect);
                 advice.push((p.at || 'Shop') + ' · ' + sentence(p.name.replace('Pill · ', '')) + ' ' + tip);
             }
-            if (f.deals && !f.plan?.taken.some(p => p.source === 'angel' || p.source === 'devil')) {
-                const angel = best(f.deals.angel?.pickups || []);
-                const devil = best(f.deals.devil?.pickups || []);
+            if (f.deals) {
+                const remaining = which => {
+                    if (!f.deals.visit || !f.plan) return f.deals[which]?.pickups || [];
+                    return f.plan.offers.filter(o => o.source === which && o.available).map(o => o.p);
+                };
+                const angel = best(remaining('angel'));
+                const devil = best(remaining('devil'));
                 if (f.greed && !crafting && (angel || devil)) {
                     const offers = [angel, devil].filter(p => p && priority(p) >= 4);
                     if (f.deals.visit) {

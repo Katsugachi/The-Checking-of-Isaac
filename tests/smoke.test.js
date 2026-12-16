@@ -545,6 +545,14 @@ test('deal actions require a possible door and commit the room, including untake
   assert.notEqual(after[4].deals.devil.pickups[0].item, 569);
 });
 
+test('Greed Devil advice keeps strong alternate faces until their own stand is taken', () => {
+  const settings = { character: 21, greed: true, dealVisits: { 1: 'devil' } };
+  const advice = actions => walkthrough('B911 XXLJ', { ...settings, actions: { 1: actions } }).steps[0].advice.join(' ');
+  const first = { key: 'devil:1', item: 51 };
+  assert.match(advice([first]), /consider Incubus/);
+  assert.doesNotMatch(advice([first, { key: 'devil:0', item: 360, face: 1 }]), /consider Incubus/);
+});
+
 test('Birthright grants four additional passive slots only to Tainted Isaac', () => {
   const pickups = [619, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map(item => ({ item, floor: 1 }));
   const isaac = analyze('B911 XYWA', { character: 21, pickups }).floors[0].plan;
