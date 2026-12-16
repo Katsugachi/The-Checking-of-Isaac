@@ -1,7 +1,5 @@
 # The Checking of Isaac
 
-Static seed analyzer for The Binding of Isaac: Repentance+ v1.9.7.17.J460. Serve this directory over HTTP or GitHub Pages. Run the regression suite with `node --test tests/*.test.js`.
-
 Choose Normal, Hard, Greed or Greedier. Select a room by its map position or in the room list to see initial spawns. Clicking a treasure room on the map toggles its visit. Load a local save under Constraints for partial unlocks.
 
 Greed forecasts visit the free treasure room, locked treasure room and shop. Replenishments previews repeated purchases from a single slot. Use Buy and Undo to model mixed orders. Each purchase advances the shared shop stream and updates later floors.
