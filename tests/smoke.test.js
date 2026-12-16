@@ -524,6 +524,28 @@ test('character techniques depend on the actual pedestal, starting kit and unloc
   assert.match(text('B906 BYVR', 19), /one twin per pedestal/);
 });
 
+test('the six difficulty labels keep ordinary hard runs at 5 and reserve 6 for weak routes', () => {
+  const bosses = require('../data/tsa-bosses.json');
+  const cases = [
+    ['B91V YQNE', 33, 1, 'Free win'],
+    ['B91V 3MN2', 0, 2, 'Easy', { greed: true, hard: false }],
+    ['B91V 3LQ2', 5, 3, 'Moderate'],
+    ['B91V 3M72', 2, 4, 'High'],
+    ['B91V 3M0J', 4, 5, 'Hard'],
+    ['B91V 20TC', 31, 5, 'Hard'], // Tech X offsets the fragile start.
+    ['B91V 3H0T', 1, 5, 'Hard'], // Planned Twisted Pair offers a recovery.
+    ['B91V 218Z', 14, 6, 'Very hard'],
+    ['B91V 183J', 2, 6, 'Very hard', { greedier: true }],
+  ];
+  assert.equal(TSA.guide.maxScore, 6);
+  for (const [seed, character, score, label, mode] of cases) {
+    const settings = { character, hard: true, unlocks: 'all', ...mode };
+    const guide = TSA.guide.evaluate(analyze(seed, settings), settings, data, id => bosses[id]?.name || 'Double Trouble');
+    assert.deepEqual([guide.score, guide.label], [score, label], seed);
+    if (score === 6) assert.match(guide.reasons.join(' '), /lacks a strong early upgrade/);
+  }
+});
+
 test('all 34 standard characters have distinct openings and no repeated filler', () => {
   const ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14, 15, 16, 18, 19,
     21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37];
@@ -531,7 +553,7 @@ test('all 34 standard characters have distinct openings and no repeated filler',
   for (const character of ids) {
     const guide = walkthrough('B906 BYLR', { character, noCurses: true, hard: true });
     openings.add(guide.steps[0].advice[0]);
-    assert.ok(guide.score >= 1 && guide.score <= 5);
+    assert.ok(guide.score >= 1 && guide.score <= TSA.guide.maxScore);
     const tips = guide.steps.flatMap(step => step.advice);
     assert.equal(new Set(tips).size, tips.length);
     assert.doesNotMatch(tips.join(' '), /Prepare for |Check Pill|undefined/);

@@ -85,7 +85,7 @@
     ];
     const carries = new Set([52, 114, 118, 149, 168, 169, 182, 331, 395, 415, 495, 531, 643, 678]);
     const protection = new Set([108, 223, 232, 313, 375, 581]);
-    const labels = ['', 'Free win', 'Easy', 'Moderate', 'Hard', 'Very hard'];
+    const labels = ['', 'Free win', 'Easy', 'Moderate', 'High', 'Hard', 'Very hard'];
     const cell = (x, y) => String.fromCharCode(65 + x) + (y + 1);
     const roomLabel = room => cell(room.x + (room.shape === geo.SHAPE.LTL ? 1 : 0), room.y);
     const sentence = text => /[.!?]$/.test(text) ? text : text + '.';
@@ -521,6 +521,8 @@
         const priority = p => quality(p) + (carries.has(p.item) ? 3 : 0) + (protection.has(p.item) ? 1 : 0)
             + (earlyUpgrades.has(p.item) ? 1 : 0) - (risky.has(p.item) ? 3 : 0);
         const devilPlan = planDevils(result, settings, data, p => active(p.item) ? 0 : priority(p), name);
+        // Some optional upgrades appear in advice without entering the scored inventory.
+        let recoveryOption = false;
         function diceTips(f, advice) {
             if (!f.plan || crafting) return;
             if (activeItem === 723) {
@@ -535,6 +537,7 @@
                     }
                 }
                 if (bestSpin) {
+                    recoveryOption = true;
                     const { index, face, offer } = bestSpin;
                     const at = offer.room == null ? offer.source + ' deal' : roomLabel(f.rooms.find(r => r.id === offer.room));
                     advice.push('Spindown option at ' + at + ' · ' + [face.item, ...face.spins.slice(0, index + 1)].map(name).join(' → ') +
@@ -543,8 +546,11 @@
             }
             if (activeItem === 284 || activeItem === 489) {
                 const change = f.plan.preview.find(p => priority(p) >= 4 && priority(p) > priority({ item: p.from }));
-                if (change) advice.push('D4 could turn ' + name(change.from) + ' into ' + name(change.item) +
-                    '. Check the other passive replacements in Inventory & dice before committing.');
+                if (change) {
+                    recoveryOption = true;
+                    advice.push('D4 could turn ' + name(change.from) + ' into ' + name(change.item) +
+                        '. Check the other passive replacements in Inventory & dice before committing.');
+                }
             }
             if (isDie(activeItem)) {
                 const chest = f.plan.drops.find(p => p.variant === 50 || p.variant === 60);
@@ -562,7 +568,7 @@
         const suggested = new Set();
         let power = 0;
         let danger = 0;
-        let combo = false;
+        let firstCombo = Infinity;
         let coinLoop = false;
         let rerollEngine = false;
         let diamondsSource = '';
@@ -736,6 +742,7 @@
             const secret = secretHint(f);
             const secretItem = best(f.items.filter(g => g.type === (f.greed ? 8 : 7)).flatMap(g => g.pickups));
             if (secret && (f.n === 1 || secretItem || supplies.some(p => p.effect === 23))) {
+                if (secretItem && priority(secretItem) >= 4) recoveryOption = true;
                 advice.push(secret + (secretItem ? ' It holds ' + sentence(name(secretItem.item)) : ''));
             }
             for (const p of supplies) {
@@ -758,6 +765,7 @@
                 const devil = best(remaining('devil'));
                 if (f.greed && !crafting && (angel || devil)) {
                     const offers = [angel, devil].filter(p => p && priority(p) >= 4);
+                    if (offers.length) recoveryOption = true;
                     if (f.deals.visit) {
                         const pick = f.deals.visit === 'angel' ? angel : devil;
                         if (pick && offers.includes(pick) && !(activeItem && active(pick.item))) {
@@ -770,6 +778,7 @@
                             offers.map(p => (p === angel ? 'Angel' : 'Devil') + ' can offer ' + sentence(name(p.item))).join(' '));
                     }
                 } else if (f.deals.possible && f.deals.visit !== 'devil' && angel && priority(angel) >= 4 && !settings.devilVisited && !crafting) {
+                    recoveryOption = true;
                     advice.push('If an Angel Room opens, prioritise ' + sentence(name(angel.item)));
                 }
             }
@@ -828,7 +837,7 @@
             if (step) step.advice.push(tip);
             reasons.push(name(a) + ' + ' + name(b) + '. ' + tip);
             power += n <= 4 ? 3 : 1;
-            if (n <= 4) combo = true;
+            firstCombo = Math.min(firstCombo, n);
         }
         const strong = [...kit].filter(([id, n]) => n <= 4 && (carries.has(id) || protection.has(id) || earlyUpgrades.has(id)));
         if (strong.length) reasons.push('Early advantages include ' + sentence(strong.map(([id]) => name(id)).join(', ')));
@@ -839,10 +848,21 @@
         const economy = coinLoop ? 6 : rerollEngine ? 3 : 0;
         const margin = power + economy - danger * 0.35 - modePenalty - penalty;
         let score = margin >= 4.5 ? 2 : margin >= 2 ? 3 : margin >= 0.7 ? 4 : 5;
-        if ((combo || coinLoop || strong.filter(([id]) => carries.has(id)).length >= 3) && margin >= 6) score = 1;
+        if ((firstCombo <= 4 || coinLoop || strong.filter(([id]) => carries.has(id)).length >= 3) && margin >= 6) score = 1;
         if (earlySacredHeart) score = Math.min(score, 2);
+        // Require both low absolute power and a deficit against the route's threats.
+        const standout = (item, floor) => priority({ item }) >= (floor <= 4 ? 3 : 4);
+        const recovery = recoveryOption || economy > 0 || Number.isFinite(firstCombo) ||
+            devilPlan?.targets.some(t => standout(t.action.item, t.n));
+        const weakBuild = power < 3 && !strong.length && ![...kit].some(([id, n]) => standout(id, n));
+        if (score === 5 && margin <= -0.75 && weakBuild && !crafting && !recovery && result.floors.some(f => f.n >= 5)) {
+            score = 6;
+            const early = [...kit].filter(([, n]) => n > 0 && n <= 4).slice(0, 3).map(([id]) => name(id));
+            const opening = early.length ? 'Early picks include ' + sentence(early.join(', ')) : 'The route starts with few upgrades.';
+            reasons.push(opening + ' The build lacks a strong early upgrade, and later items offer little relief.');
+        }
         return { score, label: labels[score], reasons, steps, devilPlan };
     }
 
-    root.TSA.guide = { evaluate, roomLabel };
+    root.TSA.guide = { evaluate, roomLabel, maxScore: labels.length - 1 };
 })(typeof self !== 'undefined' ? self : globalThis);
