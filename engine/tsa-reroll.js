@@ -304,7 +304,7 @@
         const states = pedestals.map(pedestalFrom);
         const chains = states.map(() => []);
         const warnings = [];
-        if (die === DIE.D100) warnings.push('D100 also uses D4 (rerolls your items and changes the pools) – after the first use the results are approximate');
+        if (die === DIE.D100) warnings.push('D100 also uses D4 to reroll your items and change the pools. Results are approximate after the first use.');
         for (let k = 0; k < n; k++) {
             const live = states.filter(s => !s.gone && canReroll(s.item));
             if (!live.length) break;

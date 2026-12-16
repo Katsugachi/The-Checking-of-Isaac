@@ -552,7 +552,7 @@
                 if (!tip || (p.price && kind.endsWith('-'))) continue;
                 if ([2, 5, 7].includes(p.effect) && [4, 10, 14, 18, 25, 31, 33].includes(character)) continue;
                 mentionedPills.add(p.effect);
-                advice.push((p.at || 'Shop') + ' · ' + p.name.replace('Pill · ', '') + ' — ' + tip);
+                advice.push((p.at || 'Shop') + ' · ' + sentence(p.name.replace('Pill · ', '')) + ' ' + tip);
             }
             if (f.deals) {
                 const angel = best(f.deals.angel?.pickups || []);
@@ -588,7 +588,7 @@
             }
             for (const boss of bosses) {
                 const match = bossTips.find(([pattern]) => pattern.test(boss));
-                if (match) advice.push(boss + ' — ' + match[1]);
+                if (match) advice.push(boss + ' · ' + match[1]);
             }
             for (const reward of f.rewards || []) {
                 const choice = best([reward, ...(reward.options || [])]);

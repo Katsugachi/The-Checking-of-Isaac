@@ -191,8 +191,8 @@
             this.startSeed = startSeed >>> 0;
             this.seed = (opts && opts.poolSeed) >>> 0 || itemPoolSeed(startSeed);
             this.init();
-            if (this.ctx.chaos) this.warn('Chaos picks a random pool per item – not modelled');
-            if (this.ctx.tmtrainer) this.warn('TMTRAINER creates glitched items – not modelled');
+            if (this.ctx.chaos) this.warn('Predictions omit the random item pools from Chaos.');
+            if (this.ctx.tmtrainer) this.warn('Predictions omit glitched items from TMTRAINER.');
             if (this.ctx.challenge) this.warn('challenge-specific item rules are not modelled');
             if (this.ctx.taintedLost) this.warn('random quality rejections are not modelled');
         }

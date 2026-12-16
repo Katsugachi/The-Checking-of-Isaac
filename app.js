@@ -1,4 +1,4 @@
-/* The Checking of Isaac — constraint-first browser shell for the local TSA generation engine. */
+/* The Checking of Isaac browser shell for the local TSA generation engine. */
 'use strict';
 
 (function () {
@@ -257,7 +257,7 @@
       const item = +match[1];
       const floor = +match[2];
       if (!data.itemsData.names[item]) return { list, error: `Collectible ${item} is not in the Repentance+ item table.` };
-      if (floor < 1 || floor > MAX_FLOOR) return { list, error: `Pickup floor ${floor} is outside 1–${MAX_FLOOR}.` };
+      if (floor < 1 || floor > MAX_FLOOR) return { list, error: `Pickup floor ${floor} must be between 1 and ${MAX_FLOOR}.` };
       if (!seen.has(item)) {
         seen.add(item);
         list.push({ item, floor });
@@ -443,7 +443,7 @@
     const xlCount = result.floors.filter(f => f.xl).length;
     $('run-subtitle').textContent = `${characterName(c.character)} · ${$('hard').selectedOptions[0].textContent} · ${c.unlocks === 'all' ? 'all unlocks' : c.unlocks === 'save' ? 'save unlocks' : 'fresh unlocks'}${xlCount ? ` · ${xlCount} XL` : ''}`;
     renderGuide(c, result);
-    const curses = result.floors.flatMap(f => curseNames(f.curse).map(name => f.name + ' — ' + name));
+    const curses = result.floors.flatMap(f => curseNames(f.curse).map(name => f.name + ' (' + name + ')'));
     $('curses').textContent = curses.join(' · ');
     renderFloorNav(result);
     renderEden(c, result);
@@ -460,10 +460,7 @@
     for (const f of result.floors) {
       const b = h('button', '', shortFloorName(f.name));
       b.type = 'button';
-      if (f.curse) {
-        b.classList.add('cursed');
-        b.title = curseNames(f.curse).join(', ');
-      }
+      if (f.curse) b.title = curseNames(f.curse).join(', ');
       b.addEventListener('click', () => {
         document.querySelectorAll('.floor-card.current').forEach(x => x.classList.remove('current'));
         nav.querySelectorAll('button').forEach(x => x.classList.remove('active'));
@@ -541,9 +538,9 @@
     }
     if (!groups.length) legend.appendChild(h('span', 'muted', 'No enemy spawns'));
     const hazards = pickups.filter(isHazard);
-    if (hazards.length) legend.appendChild(h('span', 'hazards', 'Troll bombs ×' + hazards.length));
+    if (hazards.length) legend.appendChild(h('strong', '', 'Troll bombs ×' + hazards.length));
     const safe = pickups.length - hazards.length;
-    if (safe) legend.appendChild(h('span', 'gold', 'Pickups ×' + safe));
+    if (safe) legend.appendChild(h('span', '', 'Pickups ×' + safe));
     panel.appendChild(legend);
   }
 
@@ -657,7 +654,7 @@
     heading.appendChild(h('h2', '', f.name));
     const bits = [`${f.rooms.length} rooms`];
     if (f.xl) bits.push('XL');
-    if (f.curse) heading.appendChild(h('strong', 'cursed', curseNames(f.curse).join(', ')));
+    if (f.curse) heading.appendChild(h('span', '', curseNames(f.curse).join(', ')));
     heading.appendChild(h('span', '', bits.join(' · ')));
     card.appendChild(heading);
 
