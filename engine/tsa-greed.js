@@ -120,17 +120,25 @@
         pickup.sale = shop.sale === slot;
         pickup.price = spawn.shopPrice(pools, room, pickup, slot, shop.sale, {});
         pickup.itemSeed = itemSeed;
+        pickup.initSeed = initSeed;
         if (pickup.variant === spawn.VARIANT.COLLECTIBLE) {
             pickup.item = pickup.subtype;
-            if (supply.settings.character === 21) pickup.cycle = spawn.cycleItems(pools, room, initSeed, pickup.item, 1);
+            const cycles = root.TSA.inventory.cycles(supply.settings.character, id => supply.held.has(id));
+            if (cycles) pickup.cycle = spawn.cycleItems(pools, room, initSeed, pickup.item, cycles);
         }
         layouts.resolveSupply(pickup, supply);
         return pickup;
     }
 
-    function buy(pickup, supply, pools) {
-        if (pickup.item) supply.held.add(pickup.item);
-        if (pickup.item === 691) pools.ctx.sacredOrb = true;
+    function buy(pickup, supply, pools, selection) {
+        // Tainted Cain breaks purchased pedestals into crafting ingredients.
+        // The shop still replenishes the slot, but no collectible is equipped.
+        if (pickup.item && !root.TSA.inventory.canTake(supply.settings.character, pools.data.items, pickup.item)) return;
+        if (pickup.item) {
+            if (supply.inventory) supply.inventory.take(pickup, selection.replace);
+            else supply.held.add(pickup.item);
+            pools.ctx.sacredOrb = supply.held.has(691);
+        }
         if (pickup.item === 354) supply.trinkets.draw(); // Crack Jacks
     }
 
@@ -141,18 +149,31 @@
         const p = stock[slot];
         if (!p || !selection.face) return p;
         const item = p.cycle?.[selection.face - 1];
-        return item ? { ...p, item, subtype: item, face: selection.face } : p;
+        return item ? { ...p, item, subtype: item, face: selection.face, pool: root.TSA.items.POOL.GREED_SHOP } : p;
     }
 
     function shopPlan(group, room, pools, supply, order) {
         const random = new rng.IsaacRNG(room.seeds.spawn, spawn.SPAWN_SHIFT);
         const live = group.pickups.slice();
         group.bought = [];
+        group.history = [];
         for (const selection of order) {
             const p = purchased(live, selection);
-            if (!p) continue;
+            if (!p || (p.variant === spawn.VARIANT.COLLECTIBLE && !p.item)) continue;
+            group.history.push({ slot: p.slot, face: p.face, spin: selection.spin });
+            if (selection.spin) {
+                if (!p.item) continue;
+                const R = root.TSA.reroll;
+                const states = live.map(x => x.item ? R.pedestalFrom(x.slot === p.slot ? p : x) : null);
+                const cycles = root.TSA.inventory.cycles(supply.settings.character, id => supply.held.has(id));
+                R.useDie(pools, states, room, R.DIE.SPINDOWN, { cycles });
+                states.forEach((state, i) => {
+                    if (state) live[i] = { ...live[i], ...state, subtype: state.item };
+                });
+                continue;
+            }
             group.bought.push(p);
-            buy(p, supply, pools);
+            buy(p, supply, pools, selection);
             live[p.slot] = refill(pools, supply, room, group.shop, random, p.slot);
         }
         group.stock = live;
@@ -165,7 +186,7 @@
             const stock = live.slice();
             function purchase(choice) {
                 const p = purchased(stock, choice);
-                buy(p, branch, copy);
+                buy(p, branch, copy, choice);
                 stock[p.slot] = refill(copy, branch, room, group.shop, stream, p.slot);
                 return stock[p.slot];
             }
@@ -176,7 +197,8 @@
 
     function visit(f, pools, data, supply, settings) {
         pools.ctx.stage = f.n;
-        f.cycles = settings.character === 21 ? 1 : 0;
+        const cycles = () => root.TSA.inventory.cycles(settings.character, id => supply.held.has(id));
+        f.cycles = cycles();
         // Free (boss pool) room first, then the locked room, then the shop.
         const order = f.rooms.filter(room => room.type !== RT.SHOP).concat(f.rooms.filter(room => room.type === RT.SHOP));
         for (const room of order) {
@@ -191,6 +213,7 @@
         if (group) {
             const room = f.rooms[group.room];
             shopPlan(group, room, pools, supply, settings.purchases[f.n] || []);
+            f.cycles = cycles();
         }
     }
 

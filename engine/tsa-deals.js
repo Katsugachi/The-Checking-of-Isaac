@@ -453,11 +453,24 @@
         return Object.assign({ abs }, extra || {});
     }
 
+    function recordVisit(history, floor) {
+        if (!floor.deals?.visit || floor.greed) return;
+        history.lastDealStage = chanceState(floor).abs;
+        if (floor.deals.visit === 'devil') {
+            history.devilSpawned = true;
+            history.devilVisited = true;
+            if (floor.deals.devil.krampus.active) history.krampusSpawned = true;
+            if (floor.plan.taken.some(p => p.source === 'devil')) history.dealsTaken = true;
+        } else {
+            history.angelSpawned = true;
+        }
+    }
+
     /* --------------------------------------------------- Export --------------------------------------------------- */
 
     const deals = {
-        dealRooms, dealSeeds, selectDealConfig, facingDoors, secretExitKind, secretExitTiming, dealFloorAllowed,
-        devilChance, angelChance, chanceState, krampusRoom, lastBossRoom,
+        dealRooms, dealSeeds, dealPickups, selectDealConfig, facingDoors, secretExitKind, secretExitTiming, dealFloorAllowed,
+        devilChance, angelChance, chanceState, recordVisit, krampusRoom, lastBossRoom,
         SECRET_EXIT, SECRET_EXIT_NAMES, ACH, ITEM, TRINKET, LEVEL_FLAG, RT, DEAL_RNG_SHIFT, DOOR_ROLL_SHIFT,
     };
 

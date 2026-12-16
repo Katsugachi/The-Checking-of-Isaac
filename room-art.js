@@ -167,6 +167,7 @@
     }
     for (const point of pickups) {
       const p = stock?.[point.slot] || point;
+      if (p.gone) continue;
       const itemId = p.item || (p.variant === 100 && p.subtype > 0 ? p.subtype : 0);
       if (itemId) {
         const pedestal = point.slot == null;

@@ -58,7 +58,8 @@
                 if (variant === 2 && settings.greed) point.variant = 5;
             }
             if (type === 5) {
-                point.itemSeed = rng.step(rng.step(random.seed, spawn.ENTITY_SHIFT), spawn.ENTITY_SHIFT);
+                point.initSeed = rng.step(random.seed, spawn.ENTITY_SHIFT);
+                point.itemSeed = rng.step(point.initSeed, spawn.ENTITY_SHIFT);
                 pickups.push(point);
             } else if (type === 6 || type === 17 || type === 33 || (type >= 999 && type < 65535)) {
                 obstacles.push(point);
@@ -111,7 +112,8 @@
         const trinkets = Object.assign(Object.create(eden.TrinketPool.prototype), pool, {
             rng: pool.rng.clone(), left: pool.left.slice(),
         });
-        return { ...source, trinkets, held: new Set(source.held) };
+        const inventory = source.inventory?.clone();
+        return { ...source, trinkets, inventory, held: inventory?.held || new Set(source.held) };
     }
 
     function resolveSupply(p, supply) {

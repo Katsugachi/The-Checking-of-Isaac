@@ -58,9 +58,11 @@
   const state = {
     route: Array.from({ length: MAX_FLOOR }, () => 'main'),
     purchases: {},
+    actions: {},
     shopSlot: {},
     greedViews: {},
     dealVisits: {},
+    floorResources: {},
     mode: null,
     result: null,
     timer: 0,
@@ -250,7 +252,6 @@
     const raw = $('pickups').value.trim();
     if (!raw) return { list: [], error: null };
     const list = [];
-    const seen = new Set();
     for (const part of raw.split(/[\s,;]+/).filter(Boolean)) {
       const match = part.match(/^(\d{1,3})@(\d{1,2})$/);
       if (!match) return { list, error: `Unrecognised pickup constraint “${part}”. Use itemId@floor.` };
@@ -258,10 +259,7 @@
       const floor = +match[2];
       if (!data.itemsData.names[item]) return { list, error: `Collectible ${item} is not in the Repentance+ item table.` };
       if (floor < 1 || floor > MAX_FLOOR) return { list, error: `Pickup floor ${floor} must be between 1 and ${MAX_FLOOR}.` };
-      if (!seen.has(item)) {
-        seen.add(item);
-        list.push({ item, floor });
-      }
+      list.push({ item, floor });
     }
     list.sort((a, b) => a.floor - b.floor);
     return { list: list.slice(0, TSA.analysis.MAX_PICKUPS), error: null };
@@ -303,7 +301,9 @@
       greed: c.greed,
       greedier: c.greedier,
       purchases: state.purchases,
+      actions: state.actions,
       dealVisits: state.dealVisits,
+      floorResources: state.floorResources,
       unlocks: c.unlocks,
       character: c.character,
       keys: c.keys,
@@ -348,10 +348,13 @@
     const c = readConstraints();
     document.querySelector('.route-switch').hidden = c.greed;
     $('route-grid').hidden = c.greed;
-    if (c.seed !== state.lastSeed || state.mode !== $('hard').value) {
+    if (c.seed !== state.lastSeed || state.mode !== $('hard').value || state.character !== c.character) {
       $('guide').open = false;
       state.purchases = {};
+      state.actions = {};
+      state.character = c.character;
       state.dealVisits = {};
+      state.floorResources = {};
       state.shopSlot = {};
       state.greedViews = {};
       state.mode = $('hard').value;
@@ -494,16 +497,20 @@
     const panel = $('guide');
     panel.hidden = false;
     const body = clear($('guide-body'));
-    const guide = TSA.guide.evaluate(result, settingsFor(c), { items: data.itemsData, layouts: data.layouts }, bossName);
-    body.appendChild(h('strong', '', guide.score + '/5 · ' + guide.label));
-    body.appendChild(h('p', 'muted', 'Estimate assuming the purchases and room visits below. 1 is a free win and 5 is very hard.'));
+    const guide = TSA.guide.evaluate(result, settingsFor(c), {
+      items: data.itemsData, layouts: data.layouts, rooms: data.rooms, eden: data.eden,
+    }, bossName);
+    body.appendChild(h('strong', '', guide.score + '/' + TSA.guide.maxScore + ' · ' + guide.label));
+    if (guide.devilPlan) body.appendChild(h('p', '', guide.devilPlan.opening));
+    body.appendChild(h('p', 'muted', 'Estimate assuming the purchases and room visits below. 1 is a free win. 6 is reserved for very hard runs with exceptionally weak items.'));
     if (c.greed) body.appendChild(h('p', 'muted', 'Checks current stock and up to 10 refills per slot for money loops and D20 setups. Record purchases with Buy to recalculate later offers.'));
     for (const reason of guide.reasons) body.appendChild(h('p', '', reason));
     const steps = h('dl', 'steps');
     for (const step of guide.steps) {
-      if (!step.advice.length) continue;
+      if (!step.advice.length && !step.inventory) continue;
       const actions = h('dd');
       for (const tip of step.advice) actions.appendChild(h('p', '', tip));
+      if (step.inventory) actions.appendChild(h('p', 'muted', slotLabel(step.inventory)));
       steps.append(h('dt', '', step.name), actions);
     }
     body.appendChild(steps);
@@ -519,7 +526,8 @@
 
   function drawLayout(panel, floor, room, wave) {
     const mobs = wave ? wave.contents.enemies : room.contents.enemies;
-    const pickups = room.contents.pickups.concat(wave?.contents.pickups || []);
+    const stock = floor.items.find(g => g.room === room.id)?.stock;
+    const pickups = room.contents.pickups.concat(wave?.contents.pickups || []).filter(p => !(stock?.[p.slot] || p).gone);
     const isHazard = p => p.variant === 40 && [3, 5].includes(p.subtype);
     const groups = [...new Set(mobs.map(e => e.name))];
     const canvas = h('canvas', 'layout');
@@ -587,64 +595,204 @@
     return { box, display, initial };
   }
 
+  function slotLabel(bag) {
+    return 'Passive slots ' + bag.slots.length + '/' + bag.capacity + ' · ' + (bag.slots.map(itemName).join(', ') || 'Empty');
+  }
+
+  function swapSelector(bag) {
+    const choice = h('select');
+    choice.setAttribute('aria-label', 'Passive to replace');
+    if (bag.slots.length >= bag.capacity) {
+      for (const item of bag.slots) choice.add(new Option('Replace ' + itemName(item), item));
+    }
+    choice.hidden = !choice.length;
+    return choice;
+  }
+
+  function refreshPanel(f, panel) {
+    const offset = panel.getBoundingClientRect().top;
+    update();
+    const next = document.querySelector('#floor-' + f.n + ' .' + panel.className);
+    if (!next) return;
+    next.open = true;
+    next.querySelector('select')?.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      if (!next.isConnected) return;
+      const header = document.querySelector('.topbar');
+      const top = getComputedStyle(header).position === 'sticky' ? header.getBoundingClientRect().bottom : 0;
+      const controls = next.querySelector('.stock-controls').getBoundingClientRect();
+      const panelTop = next.getBoundingClientRect().top;
+      const bottom = window.innerHeight - (controls.bottom - panelTop) - 8;
+      window.scrollBy(0, panelTop - Math.max(top + 8, Math.min(offset, bottom)));
+    });
+  }
+
   function restocks(f, group) {
     const details = h('details', 'restocks');
     details.appendChild(h('summary', '', 'Replenishments'));
     const tools = h('div', 'stock-controls');
     const choice = h('select');
     choice.setAttribute('aria-label', f.name + ' shop slot');
+    const replace = swapSelector(f.plan.shop);
     for (const p of group.stock) {
+      if (p.gone) continue;
       const opt = h('option', '', (p.slot + 1) + ' · ' + (p.item ? itemName(p.item) : supplyName(p)));
       opt.value = p.slot;
       choice.appendChild(opt);
-      if (p.cycle?.length) choice.add(new Option((p.slot + 1) + ' · ' + itemName(p.cycle[0]) + ' (alternate)', p.slot + ':1'));
+      (p.cycle || []).forEach((item, i) => choice.add(new Option(
+        (p.slot + 1) + ' · ' + itemName(item) + ' (alternate ' + (i + 1) + ')', p.slot + ':' + (i + 1))));
     }
     choice.value = state.shopSlot[f.n] ?? 2;
-    if (!choice.value) choice.value = 2;
+    if (!choice.value) choice.selectedIndex = 0;
     function selection() {
       const [slot, face] = choice.value.split(':').map(Number);
-      return face ? { slot, face } : slot;
+      return { slot, face: face || 0, replace: Number(replace.value) };
     }
-    function changeOrder(undo) {
+    function changeOrder(action) {
       const order = state.purchases[f.n] ||= [];
       state.shopSlot[f.n] = choice.value;
-      if (undo) order.pop();
-      else order.push(selection());
-      const offset = details.getBoundingClientRect().top;
-      update();
-      const next = document.querySelector('#floor-' + f.n + ' .restocks');
-      if (!next) return;
-      next.open = true;
-      next.querySelector('select').focus({ preventScroll: true });
-      window.scrollBy(0, next.getBoundingClientRect().top - offset);
+      if (action === 'undo') order.pop();
+      else order.push({ ...selection(), spin: action === 'spin' });
+      refreshPanel(f, details);
     }
     const buy = h('button', '', 'Buy');
-    buy.onclick = () => changeOrder(false);
+    buy.onclick = () => changeOrder('buy');
+    const spin = h('button', '', 'Spindown shop');
+    spin.onclick = () => changeOrder('spin');
+    const forecast = h('p', 'muted');
     const undo = h('button', '', 'Undo');
-    undo.disabled = !group.bought.length;
-    undo.onclick = () => changeOrder(true);
-    tools.append(choice, buy, undo);
-    details.appendChild(tools);
-    if (group.bought.length) {
-      const order = group.bought.map(p => (p.slot + 1) + (p.face ? ' (alternate)' : '')).join(' → ');
-      details.appendChild(h('div', 'muted', 'Slots bought · ' + order));
+    undo.disabled = !state.purchases[f.n]?.length;
+    undo.onclick = () => changeOrder('undo');
+    tools.append(choice, replace, buy, spin, undo);
+    details.append(tools, forecast);
+    if (group.history.length) {
+      const order = group.history.map(p => (p.spin ? 'Spindown ' : '') + (p.slot + 1) +
+        (p.face ? ' (alternate ' + p.face + ')' : '')).join(' → ');
+      details.appendChild(h('div', 'muted', 'Shop actions · ' + order));
     }
     details.appendChild(h('p', 'muted', 'Next drops if you keep buying this slot. Buy updates all later stock.'));
     const list = h('ol');
     const more = h('button', '', 'Show 10 more');
     const show = count => {
       clear(list);
+      const { slot, face } = selection();
+      const p = group.stock[slot];
+      const item = face ? p.cycle[face - 1] : p.item;
+      spin.disabled = !TSA.reroll.canReroll(item || 0);
+      const offer = f.plan.offers.find(o => o.type === 2 && o.p.slot === slot);
+      const spins = offer?.faces[face]?.spins || [];
+      forecast.textContent = spins.length ? 'Spindown · ' + spins.map(id => id ? itemName(id) : 'Empty').join(' → ') : '';
+      replace.hidden = !replace.length || !TSA.inventory.occupiesSlot(data.itemsData.items, item);
       for (const p of group.preview(selection(), count)) {
         const li = h('li');
         appendPedestal(li, p);
         list.appendChild(li);
       }
     };
-    choice.onchange = () => show(10);
+    choice.onchange = replace.onchange = () => show(10);
     more.onclick = () => show(list.children.length + 10);
     details.ontoggle = () => { if (details.open && !list.children.length) show(10); };
     details.append(list, more);
     return details;
+  }
+
+  function renderPlan(f) {
+    const plan = f.plan;
+    const details = h('details', 'inventory');
+    details.appendChild(h('summary', '', 'Inventory & dice'));
+    const actions = state.actions[f.n] || [];
+    function apply(action) {
+      state.actions[f.n] = action ? actions.concat(action) : actions.slice(0, -1);
+      refreshPanel(f, details);
+    }
+    if (Number.isFinite(plan.capacity)) details.appendChild(h('p', '', slotLabel(plan)));
+    const other = plan.entries.filter(p => !Number.isFinite(plan.capacity) || !plan.slots.includes(p.item));
+    if (other.length) details.appendChild(itemRows(other));
+    if (!plan.entries.length && !Number.isFinite(plan.capacity)) details.appendChild(h('p', 'muted', 'No recorded items.'));
+    const tools = h('div', 'stock-controls');
+    const choice = h('select');
+    choice.setAttribute('aria-label', f.name + ' pedestal face');
+    const options = [];
+    for (const offer of plan.offers) {
+      if (!offer.available) continue;
+      const room = f.rooms.find(r => r.id === offer.room);
+      const label = room ? roomTitle(f, room) : roomType(offer.type).name;
+      for (const face of offer.faces) {
+        const at = offer.faces.length > 1 ? ' · face ' + (face.face + 1) : '';
+        choice.add(new Option(label + at + ' · ' + itemName(face.item), options.length));
+        options.push({ ...face, key: offer.key });
+      }
+    }
+    const replace = swapSelector(plan);
+    const take = h('button', '', 'Take');
+    const spin = h('button', '', 'Spindown room');
+    const undo = h('button', '', 'Undo');
+    undo.disabled = !actions.length;
+    undo.onclick = () => apply(null);
+    const preview = h('p', 'muted');
+    if (options.length) {
+      const selected = () => options[choice.selectedIndex];
+      const record = spin => {
+        const { key, item, face } = selected();
+        apply({ key, item, face, spin, replace: Number(replace.value) });
+      };
+      take.onclick = () => record(false);
+      spin.onclick = () => record(true);
+      choice.onchange = () => {
+        const { item, spins } = selected();
+        take.disabled = !TSA.inventory.canTake(state.character, data.itemsData.items, item);
+        spin.disabled = !spins.length;
+        replace.hidden = !replace.length || !TSA.inventory.occupiesSlot(data.itemsData.items, item);
+        preview.textContent = spins.length ? 'Spindown · ' + spins.map(id => id ? itemName(id) : 'Empty').join(' → ')
+          : 'This pedestal cannot be rerolled.';
+      };
+      choice.onchange();
+      tools.append(choice, replace, take, spin);
+    }
+    tools.appendChild(undo);
+    details.append(tools, preview);
+    details.appendChild(h('p', 'muted', 'Simulate with the required charges and costs. Each pedestal gives one item. Spindown uses the selected face and the first face on other stands in the room.'));
+    if (f.greed) details.appendChild(h('p', 'muted', 'Record shop actions in Replenishments. They run before these picks. Select a deal visit to include its items.'));
+    const showRolls = rolls => rolls.map(p => itemName(p.from) + ' → ' + itemName(p.item)).join(' · ');
+    if (plan.rolls.length) details.appendChild(h('p', '', 'D4 used · ' + showRolls(plan.rolls)));
+    if (plan.preview.length) {
+      const d4 = h('button', '', 'Use D4');
+      d4.onclick = () => apply({ d4: true });
+      details.append(h('p', '', 'Next D4 · ' + showRolls(plan.preview)), d4);
+    }
+    const drops = h('ul', 'compact-list');
+    for (const { room, pickup, x, y, variant } of plan.drops) {
+      drops.appendChild(h('li', '', roomTitle(f, room) + ' (' + x + ', ' + y + ') · ' +
+        (pickup.subtype ? supplyName(pickup) : TSA.reroll.dropName(pickup.variant) || 'Pickup') +
+        ' → ' + TSA.reroll.dropName(variant)));
+    }
+    if (drops.children.length) {
+      details.append(h('p', '', 'D20 · Base drops for loose pickups on entry'), drops,
+        h('p', 'muted', 'Special variants, modifiers, wave coins and later drops can change the outcome.'));
+    }
+    return details;
+  }
+
+  function entryResources(f) {
+    const controls = h('div', 'entry-resources', 'On entry ');
+    const entry = state.floorResources[f.n] || {};
+    function resource(key, label, bands) {
+      const select = h('select');
+      select.setAttribute('aria-label', f.name + ' ' + label + ' on entry');
+      select.add(new Option($(key).value + ' ' + label + ' (default)', ''));
+      for (const [value, text] of bands) select.add(new Option(text, value));
+      select.value = entry[key] ?? '';
+      select.onchange = () => {
+        if (select.value === '') delete entry[key];
+        else entry[key] = Number(select.value);
+        state.floorResources[f.n] = entry;
+        update();
+      };
+      controls.appendChild(select);
+    }
+    resource('coins', 'coins', [[0, '0–4¢'], [5, '5–19¢'], [20, '20¢ or more']]);
+    resource('keys', 'keys', [[0, '0–1 keys'], [2, '2 or more keys']]);
+    return controls;
   }
 
   function renderFloor(f) {
@@ -655,6 +803,7 @@
     const bits = [`${f.rooms.length} rooms`];
     if (f.xl) bits.push('XL');
     if (f.curse) heading.appendChild(h('span', '', curseNames(f.curse).join(', ')));
+    if (!f.greed && f.n > 1 && f.stage !== 9) heading.appendChild(entryResources(f));
     heading.appendChild(h('span', '', bits.join(' · ')));
     card.appendChild(heading);
 
@@ -680,14 +829,19 @@
       details.appendChild(renderBossBlock(f));
     }
     if (!f.greed || f.n <= 5) details.appendChild(renderTreasureBlock(f));
-    if (f.greed && f.deals) {
-      const label = h('label', '', 'After wave ' + f.waves.length + ' ');
+    if (f.deals && (f.greed || f.deals.possible)) {
+      const label = h('label', '', f.greed ? 'After wave ' + f.waves.length + ' ' : 'After boss ');
       const visit = h('select');
-      for (const [value, text] of [['', 'Skip deal'], ['devil', 'Enter Devil'], ['angel', 'Enter Angel']]) {
+      const picked = state.actions[f.n]?.some(a => /^(devil|angel):/.test(a.key));
+      const automatic = picked ? 'Use recorded picks' : 'No visit';
+      const devil = f.deals.devil?.krampus?.active ? ['krampus', 'Fought Krampus'] : ['devil', 'Enter Devil'];
+      for (const [value, text] of [['', f.greed ? 'Skip deal' : automatic], devil, ['angel', 'Enter Angel']]) {
         visit.add(new Option(text, value));
       }
-      visit.value = f.deals.visit || '';
-      visit.title = 'Entering a room removes its offers from later item pools.';
+      const selected = state.dealVisits[f.n];
+      if (selected && f.deals.visit) visit.value = f.deals.visit === 'devil' ? devil[0] : 'angel';
+      visit.setAttribute('aria-label', f.name + ' deal visit');
+      visit.title = 'Entering removes offers from later pools. A Devil visit can also change later bosses and drops.';
       visit.addEventListener('change', () => {
         state.dealVisits[f.n] = visit.value;
         update();
@@ -698,7 +852,7 @@
     if (f.deals) details.append(renderDealBlock(f, 'devil'), renderDealBlock(f, 'angel'));
     if (!f.greed || f.n <= 6) details.appendChild(renderShopBlock(f));
     if (!f.greed || f.items.some(g => g.type !== 2 && g.type !== 4)) details.appendChild(renderOtherBlock(f));
-    card.appendChild(details);
+    card.append(details, renderPlan(f));
     return card;
   }
 
@@ -873,14 +1027,22 @@
 
   function appendPedestal(list, p, meta = pickupMeta(p)) {
     const row = itemVisual(p, meta);
-    list.appendChild(row);
-    for (const item of p.cycle || []) list.appendChild(itemVisual({ item }, 'cycles with'));
+    if (p.cycle?.length) {
+      const stand = h('div', 'pedestal');
+      stand.appendChild(row);
+      for (const item of p.cycle) {
+        const alternate = itemVisual({ item });
+        alternate.prepend(h('small', '', 'or'));
+        stand.appendChild(alternate);
+      }
+      list.appendChild(stand);
+    } else list.appendChild(row);
     return row;
   }
 
   function itemRows(pickups, opts = {}) {
     const list = h('div', 'item-list');
-    const items = (pickups || []).filter(p => p && (p.item || opts.includeSupplies));
+    const items = (pickups || []).filter(p => p && !p.gone && (p.item || opts.includeSupplies));
     if (!items.length) {
       list.appendChild(h('div', 'muted', opts.empty || 'None'));
       return list;
@@ -948,7 +1110,7 @@
       box.appendChild(h('div', 'muted', 'None'));
       return box;
     }
-    box.appendChild(itemRows(deal.pickups, { empty: 'None' }));
+    box.appendChild(itemRows(deal.pickups, { empty: deal.krampus?.active ? 'Krampus' : 'None' }));
     return box;
   }
 
@@ -965,6 +1127,7 @@
         box.classList.add('greed-stock');
         const stock = h('div', 'stock-list');
         for (const p of group.stock) {
+          if (p.gone) continue;
           const row = appendPedestal(stock, p);
           row.prepend(h('span', 'muted', p.slot + 1));
         }
