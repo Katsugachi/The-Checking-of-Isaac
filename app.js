@@ -144,15 +144,18 @@
     });
     $('controls').addEventListener('input', schedule);
     $('controls').addEventListener('change', schedule);
-    $('save-file').addEventListener('click', pickSaveFile);
+    $('save-file').addEventListener('click', () => $('save-input').click());
+    $('save-input').addEventListener('change', importSave);
+    setSave(null);
     $('forget-save').addEventListener('click', () => {
       try {
         localStorage.removeItem(SAVE_KEY);
-        setSave(null);
-        update();
       } catch {
         $('save-status').textContent = 'Browser storage unavailable. Could not remove the saved unlocks.';
+        return;
       }
+      setSave(null);
+      update();
     });
     try {
       const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
@@ -173,55 +176,37 @@
     else if (unlocks.value === 'save') unlocks.value = 'none';
     $('save-file').textContent = save ? save.name : 'Load save';
     $('forget-save').hidden = !save;
-    $('save-status').textContent = save ? 'Unlocks saved on this device.' : '';
+    $('save-status').textContent = save ? 'Unlocks saved on this device.' : 'Load your slot’s persistentgamedata .dat or save ZIP.';
   }
 
-  function parseSave(buf) {
-    const magicText = 'ISAACNGSAVE';
-    const header = 0x14;
-    const chunkAch = 1;
-    const chunkCounters = 2;
-    const view = new DataView(buf);
-    const magic = new TextDecoder().decode(new Uint8Array(buf, 0, magicText.length));
-    if (magic !== magicText) throw new Error('not an Isaac save file');
-    let p = header;
-    const out = { ach: null, counters: [] };
-    while (p + 12 <= buf.byteLength) {
-      const type = view.getUint32(p, true);
-      const count = view.getUint32(p + 8, true);
-      if (type === chunkAch) out.ach = Array.from(new Int8Array(buf, p + 12, count), value => Number(value > 0));
-      if (type === chunkCounters) for (let i = 0; i < count; i++) out.counters.push(view.getUint32(p + 12 + i * 4, true));
-      if (type > chunkCounters) break;
-      p += 12 + count * (type === chunkCounters ? 4 : 1);
+  async function importSave() {
+    const input = $('save-input');
+    const file = input.files[0];
+    if (!file) return;
+    const status = $('save-status');
+    $('save-file').disabled = true;
+    $('forget-save').disabled = true;
+    status.textContent = 'Reading save…';
+    try {
+      const bytes = await file.arrayBuffer();
+      const progress = await TSA.save.parse(bytes);
+      setSave({ name: file.name, ...progress });
+    } catch (err) {
+      status.textContent = err instanceof DOMException
+        ? 'The browser could not read this file. Try choosing a local copy.'
+        : err.message;
+      return;
+    } finally {
+      input.value = '';
+      $('save-file').disabled = false;
+      $('forget-save').disabled = false;
     }
-    if (!out.ach?.length) throw new Error('no achievements in the file');
-    return out;
-  }
-
-  function pickSaveFile() {
-    const input = h('input');
-    input.type = 'file';
-    input.accept = '.dat';
-    input.hidden = true;
-    input.addEventListener('change', async () => {
-      const file = input.files[0];
-      input.remove();
-      if (!file) return;
-      try {
-        const save = { name: file.name, ...parseSave(await file.arrayBuffer()) };
-        setSave(save);
-        try {
-          localStorage.setItem(SAVE_KEY, JSON.stringify(save));
-        } catch {
-          $('save-status').textContent = 'Loaded for this visit only. Could not save unlocks on this device.';
-        }
-        update();
-      } catch (err) {
-        showNotice('This is not a readable Repentance+ persistent save file.');
-      }
-    });
-    document.body.appendChild(input);
-    input.click();
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state.save));
+    } catch {
+      status.textContent = 'Loaded for this visit only. Could not save unlocks on this device.';
+    }
+    update();
   }
 
   function renderRouteGrid() {
