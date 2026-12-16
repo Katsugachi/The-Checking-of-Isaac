@@ -62,6 +62,7 @@
     shopSlot: {},
     greedViews: {},
     dealVisits: {},
+    floorResources: {},
     mode: null,
     result: null,
     timer: 0,
@@ -302,6 +303,7 @@
       purchases: state.purchases,
       actions: state.actions,
       dealVisits: state.dealVisits,
+      floorResources: state.floorResources,
       unlocks: c.unlocks,
       character: c.character,
       keys: c.keys,
@@ -352,6 +354,7 @@
       state.actions = {};
       state.character = c.character;
       state.dealVisits = {};
+      state.floorResources = {};
       state.shopSlot = {};
       state.greedViews = {};
       state.mode = $('hard').value;
@@ -770,6 +773,28 @@
     return details;
   }
 
+  function entryResources(f) {
+    const controls = h('div', 'entry-resources', 'On entry ');
+    const entry = state.floorResources[f.n] || {};
+    function resource(key, label, bands) {
+      const select = h('select');
+      select.setAttribute('aria-label', f.name + ' ' + label + ' on entry');
+      select.add(new Option($(key).value + ' ' + label + ' (default)', ''));
+      for (const [value, text] of bands) select.add(new Option(text, value));
+      select.value = entry[key] ?? '';
+      select.onchange = () => {
+        if (select.value === '') delete entry[key];
+        else entry[key] = Number(select.value);
+        state.floorResources[f.n] = entry;
+        update();
+      };
+      controls.appendChild(select);
+    }
+    resource('coins', 'coins', [[0, '0–4¢'], [5, '5–19¢'], [20, '20¢ or more']]);
+    resource('keys', 'keys', [[0, '0–1 keys'], [2, '2 or more keys']]);
+    return controls;
+  }
+
   function renderFloor(f) {
     const card = h('article', 'floor-card');
     card.id = `floor-${f.n}`;
@@ -778,6 +803,7 @@
     const bits = [`${f.rooms.length} rooms`];
     if (f.xl) bits.push('XL');
     if (f.curse) heading.appendChild(h('span', '', curseNames(f.curse).join(', ')));
+    if (!f.greed && f.n > 1 && f.n !== 9) heading.appendChild(entryResources(f));
     heading.appendChild(h('span', '', bits.join(' · ')));
     card.appendChild(heading);
 
@@ -803,14 +829,19 @@
       details.appendChild(renderBossBlock(f));
     }
     if (!f.greed || f.n <= 5) details.appendChild(renderTreasureBlock(f));
-    if (f.greed && f.deals) {
-      const label = h('label', '', 'After wave ' + f.waves.length + ' ');
+    if (f.deals && (f.greed || f.deals.possible)) {
+      const label = h('label', '', f.greed ? 'After wave ' + f.waves.length + ' ' : 'After boss ');
       const visit = h('select');
-      for (const [value, text] of [['', 'Skip deal'], ['devil', 'Enter Devil'], ['angel', 'Enter Angel']]) {
+      const picked = state.actions[f.n]?.some(a => /^(devil|angel):/.test(a.key));
+      const automatic = picked ? 'Use recorded picks' : 'No visit';
+      const devil = f.deals.devil?.krampus?.active ? ['krampus', 'Fought Krampus'] : ['devil', 'Enter Devil'];
+      for (const [value, text] of [['', f.greed ? 'Skip deal' : automatic], devil, ['angel', 'Enter Angel']]) {
         visit.add(new Option(text, value));
       }
-      visit.value = f.deals.visit || '';
-      visit.title = 'Entering a room removes its offers from later item pools.';
+      const selected = state.dealVisits[f.n];
+      if (selected && f.deals.visit) visit.value = f.deals.visit === 'devil' ? devil[0] : 'angel';
+      visit.setAttribute('aria-label', f.name + ' deal visit');
+      visit.title = 'Entering removes offers from later pools. A Devil visit can also change later bosses and drops.';
       visit.addEventListener('change', () => {
         state.dealVisits[f.n] = visit.value;
         update();
@@ -1079,21 +1110,7 @@
       box.appendChild(h('div', 'muted', 'None'));
       return box;
     }
-    if (isDevil && deal.krampus?.active && f.deals.possible) {
-      const label = h('label', '');
-      const fought = h('input');
-      fought.type = 'checkbox';
-      fought.checked = f.deals.visit === 'devil';
-      fought.disabled = f.deals.visit === 'angel';
-      fought.addEventListener('change', () => {
-        state.dealVisits[f.n] = fought.checked ? 'krampus' : '';
-        update();
-      });
-      label.append(fought, ' Fought Krampus');
-      box.appendChild(label);
-      return box;
-    }
-    box.appendChild(itemRows(deal.pickups, { empty: 'None' }));
+    box.appendChild(itemRows(deal.pickups, { empty: deal.krampus?.active ? 'Krampus' : 'None' }));
     return box;
   }
 

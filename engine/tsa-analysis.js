@@ -25,8 +25,8 @@
         RT.CHALLENGE, RT.DEFAULT, RT.SHOP, RT.DICE, RT.SACRIFICE, RT.ARCADE, RT.CHEST, RT.ISAACS, RT.BARREN, RT.MINIBOSS];
     const SKIP = 'skip';
     const WOMB_I = 7;
-    const NO_REWARD_STAGES = [6, 8];              // Mom and Mom's Heart drop no pool item
-    const LAST_REWARD_STAGE = 8;
+    const MOM_STAGE = 6;
+    const LAST_REWARD_STAGE = 7;
     const CHAR = { EDEN: 9, TAINTED_EDEN: 30, KEEPER: 14, TAINTED_KEEPER: 33, LAZARUS: 8 };
     // save-file counters (rep+persistentgamedata chunk 2)
     const COUNTER_ISAAC_KILLS = 11;
@@ -36,7 +36,7 @@
     // an exact stat matches what the game shows with two decimals (either way at a …5 boundary)
     const STAT_MATCH_TOLERANCE = 0.5 / STAT_DECIMALS + 1e-9;
     const EDEN_CONDS = ['eden', 'edenstat', 'edenstats', 'edenhearts'];
-    const ITEM = { MORE_OPTIONS: 414, SACRED_ORB: 691 };
+    const ITEM = { POLAROID: 327, NEGATIVE: 328, MORE_OPTIONS: 414, SACRED_ORB: 691 };
     const MAX_PICKUP_FLOOR = 13;                  // floors a picked-up item can be set from (Basement I … The Void)
     const MAX_PICKUPS = 64;
     /* More Options turns a Treasure Room into its "options" twin: layout subtype 0 → 1, Pay To Win 2 → 3 */
@@ -97,6 +97,7 @@
             taintedKeeper: p.character === CHAR.TAINTED_KEEPER, lazarus: p.character === CHAR.LAZARUS,
             pickups: cleanPickups(p.pickups), purchases: p.purchases || {}, dealVisits: p.dealVisits || {},
             actions: p.actions || {},
+            floorResources: p.floorResources || {},
         };
     }
 
@@ -245,7 +246,10 @@
             if (!s.greed && f.deals?.possible && !f.deals.visit) {
                 f.deals.doorChances = doorChances(f, owns, history);
             }
-            if (f.deals?.visit && !s.greed) dealsModule().recordVisit(history, f);
+            if (f.deals?.visit && !s.greed) {
+                dealsModule().recordVisit(history, f);
+                if (history.devilVisited) r.flags.add(fl.FLAG.DEVIL_VISITED);
+            }
             floors.push(f);
         }
         if (o.planetariums) for (const f of floors) addPlanetariumVariant(f, startSeed, data, settings, route, o, s);
@@ -274,23 +278,24 @@
         const cycles = inventory.cycles(s.character, owns);
         const d = D.dealRooms(r, f, pools, { history, owns, cycles });
         if (!d.possible) return d;
-        if (d.devil.krampus.active && s.dealVisits?.[f.n] === 'krampus') {
-            d.visit = 'devil';
-            d.doorChances = doorChances(f, owns, history);
-            return d;
-        }
-        // A recorded action in a deal commits the whole room, including rejected faces.
+        // Entering a deal room consumes its offers even without a purchase.
+        const visit = s.dealVisits?.[f.n];
+        if (visit === 'angel' || visit === 'devil') d.visit = visit;
+        if (visit === 'krampus' && d.devil.krampus.active) d.visit = 'devil';
         for (const action of s.actions?.[f.n] || []) {
+            if (d.visit) break;
             const [which, index] = action.key?.split(':') || [];
             if (which !== 'angel' && which !== 'devil') continue;
             const deal = d[which];
             const p = deal?.pickups?.[index];
             if (!p || [p.item, ...(p.cycle || [])][action.face || 0] !== action.item) continue;
-            D.dealPickups(pools, deal.config, deal.seeds, { cycles });
             d.visit = which;
-            break;
         }
-        if (d.visit) d.doorChances = doorChances(f, owns, history);
+        if (d.visit) {
+            const deal = d[d.visit];
+            if (!deal.krampus?.active) D.dealPickups(pools, deal.config, deal.seeds, { cycles });
+            d.doorChances = doorChances(f, owns, history);
+        }
         return d;
     }
 
@@ -426,8 +431,21 @@
                 const rec = spawn.roomRecord(data.items, bossRoom.stage, bossRoom.row);
                 const extra = (f.extraBosses || []).find(b => b.room === bossRoom.id);
                 const rewardStage = extra && f.xl ? f.stage + 1 : f.stage;
-                if (NO_REWARD_STAGES.includes(rewardStage) || rewardStage > LAST_REWARD_STAGE) continue;
                 const bossId = extra ? extra.id : (f.boss.id < 0 ? bossRoom.subtype : f.boss.id);
+                if (rewardStage === MOM_STAGE) {
+                    // Mom's photos are one fixed choice, independent of the boss pool.
+                    const photos = [ITEM.POLAROID, ITEM.NEGATIVE].filter(id =>
+                        pools.achievementUnlocked(pools.config(id)[items.IC.ACHIEVEMENT]));
+                    if (photos.length) {
+                        const [item, ...others] = photos;
+                        const reward = { bossId, room: bossRoom.id, item, source: 'photos',
+                            options: others.map(item => ({ item })) };
+                        f.rewards.push(reward);
+                        if (!f.reward) f.reward = reward;
+                    }
+                    continue;
+                }
+                if (rewardStage > LAST_REWARD_STAGE) continue;
                 if (!rec) continue;
                 const bossRec = Object.assign({}, rec, { bossId });
                 const reward = spawn.bossReward(pools, bossRec, bossRoom.seeds.spawn, { owns: env.owns, cycles });

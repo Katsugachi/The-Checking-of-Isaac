@@ -165,10 +165,12 @@
             const n = opts && opts.n;
             const picked = n && s.pickups && s.pickups.length ? new Set(s.pickups.filter(p => p.floor <= n).map(p => p.item)) : null;
             const owns = picked && picked.size ? id => picked.has(id) || base(id) : base;
+            const entry = s.floorResources?.[n];
             return {
                 forcePlanetarium: !!(opts && opts.forcePlanetarium),
                 hard: s.hard, ach: s.unlocked, owns, isaacKilled: s.isaacKilled, superSinCounter: s.superSinCounter,
-                keys: s.keys, coins: s.coins, fullHealth: s.fullHealth, lowHealth: s.lowHealth, lazarus: s.lazarus,
+                keys: entry?.keys ?? s.keys, coins: entry?.coins ?? s.coins,
+                fullHealth: s.fullHealth, lowHealth: s.lowHealth, lazarus: s.lazarus,
                 taintedKeeper: s.taintedKeeper, cainBirthright: s.cainBirthright, noCurses: s.noCurses,
                 challenge: s.challenge, daily: s.daily, greed: s.greed,
                 treasureEntered: this.treasureEntered, planetariumsEntered: this.planetariumsEntered,

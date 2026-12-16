@@ -124,6 +124,8 @@ main { width: 100%; margin: 0; padding: 12px 14px 32px; }
 .floor-heading { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; }
 .floor-heading h2 { margin: 0; font-size: 16px;  font-weight: 600; }
 .floor-heading span { color: var(--muted); font-size: 12px; }
+.entry-resources { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.entry-resources select { max-width: 100%; padding: 3px; }
 
 .map-wrap { display: grid; align-items: center; min-width: 0; overflow: auto; padding: 8px; background: #050505; border: 1px solid #211b17; }
 .map-grid {

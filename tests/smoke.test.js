@@ -411,6 +411,51 @@ test('later Devil recommendations replay purchases and use reduced chances after
   assert.ok(!after.devilPlan?.targets.some(t => t.n <= 5));
 });
 
+// Minimal synthetic unlock set for the main-path Hard Magdalene comparison.
+function magdaleneHard(extra = {}) {
+  const ach = Object.fromEntries([4, 5, 10, 33, 34, 57, 78, 86, 87, 88, 342, 343, 344, 345].map(id => [id, 1]));
+  return analyze('TMB1 WBZ6', { character: 1, hard: true, unlocks: 'save', ach, counters: { 11: 1 }, ...extra }).floors;
+}
+
+test('Hard Magdalene floor-entry coins isolate arcade and ordinary room changes', () => {
+  const at = (floor, index) => floor.rooms.find(r => r.index === index);
+  const defaults = magdaleneHard();
+  assert.equal(at(defaults[3], 61).type, 9);
+  assert.equal(at(defaults[5], 75).type, 9);
+  const floors = magdaleneHard({ floorResources: { 4: { coins: 0 }, 6: { coins: 4 } } });
+  assert.equal(at(floors[3], 61).variant, 490);
+  assert.equal(at(floors[3], 73).variant, 71);
+  assert.equal(at(floors[5], 75).variant, 54);
+  assert.equal(at(floors[5], 111).variant, 464);
+  assert.equal(at(floors[7], 73).type, 9);
+  assert.deepEqual(floors.slice(0, 8).map(f => f.boss.id), [13, 34, 18, 36, 35, 6, 31, 25]);
+  assert.deepEqual(floors.slice(0, 5).map(f => f.reward.item), [195, 438, 165, 707, 644]);
+});
+
+test('Hard Magdalene Cellar II Devil entry changes the later boss and reward pool even without buying', () => {
+  const visit = magdaleneHard({ dealVisits: { 2: 'devil' } });
+  assert.equal(visit[1].plan.taken.length, 0);
+  assert.deepEqual(visit.slice(0, 5).map(f => f.boss.id), [13, 34, 18, 23, 35]);
+  assert.deepEqual(visit.slice(0, 5).map(f => f.reward.item), [195, 438, 165, 74, 707]);
+  const offer = visit[1].plan.offers.find(o => o.source === 'devil');
+  const picked = magdaleneHard({ actions: { 2: [{ key: offer.key, item: offer.p.item }] } });
+  assert.equal(picked[3].boss.id, 23);
+  assert.equal(magdaleneHard({ dealVisits: { 2: 'angel' } })[3].boss.id, 36);
+  assert.equal(magdaleneHard({ dealVisits: { 4: 'devil' } })[3].boss.id, 36);
+});
+
+test('Mom only offers unlocked photos and either choice consumes both stands', () => {
+  const floor = magdaleneHard()[5];
+  assert.equal(floor.reward.item, 327);
+  assert.deepEqual(floor.reward.options.map(o => o.item), [328]);
+  const photos = floor.plan.offers.filter(o => o.type === 5);
+  const actions = photos.reverse().map(o => ({ key: o.key, item: o.p.item }));
+  const picked = magdaleneHard({ actions: { 6: actions } })[5].plan;
+  assert.deepEqual(picked.taken.map(p => p.item), [328]);
+  assert.equal(magdaleneHard({ ach: { 78: 1 }, noCurses: true })[5].reward.item, 328);
+  assert.equal(magdaleneHard({ ach: {}, noCurses: true })[5].rewards.length, 0);
+});
+
 test('Magdalene scores a sixth-hit Sacred Heart only with enough healing', () => {
   const maggy = { character: 1, unlocks: 'all' };
   const seed = 'B906 AQ3F';

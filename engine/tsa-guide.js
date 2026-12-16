@@ -790,6 +790,16 @@
                 if (match) advice.push(boss + ' · ' + match[1]);
             }
             for (const reward of f.rewards || []) {
+                if (reward.source === 'photos') {
+                    if (!recorded && !crafting && result.route?.[10] && result.route[9] === result.route[10]) {
+                        const photo = result.route[10] === 'alt' ? 327 : 328;
+                        if ([reward, ...reward.options].some(p => p.item === photo)) {
+                            advice.push('After Mom, take ' + name(photo) + (photo === 327
+                                ? ' to reach the Chest through the Cathedral.' : ' to reach the Dark Room through Sheol.'));
+                        }
+                    }
+                    continue;
+                }
                 const choice = best([reward, ...(reward.options || [])]);
                 if (recorded || !choice || crafting || risky.has(choice.item) || (activeItem && active(choice.item)) || !fits(choice, advice)) continue;
                 add(choice, f.n);
