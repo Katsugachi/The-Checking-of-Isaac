@@ -47,8 +47,8 @@
         if (held.has(514)) r.next(); // Broken Modem checks for a duplication.
         const first = pickup({ variant, initSeed: r.next() }, context);
         if (!contract) return [first];
-        // The second spawn repeats the subtype except for chests, which
-        // independently roll their special variant and their contents.
+        // J460 sends the original variant and first resolved subtype to the
+        // second spawn. Chests and card/pill conversions roll independently.
         const subtype = first.contents || first.variant === 360 || (first.variant >= 50 && first.variant <= 58)
             ? 0 : first.subtype;
         return [first, pickup({ variant, subtype, initSeed: r.next() }, context)];

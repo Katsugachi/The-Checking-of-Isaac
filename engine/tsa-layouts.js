@@ -118,13 +118,19 @@
 
     function resolveSupply(p, supply, loose = false) {
         const { context, effects, trinkets, names } = supply;
-        if (p.itemSeed && p.variant === VARIANT.PILL && supply.held.has(251)) {
+        // Loose pickups convert before their first subtype draw. Shop slots
+        // have already consumed the original draw when converting stock.
+        const starterDeck = supply.held.has(251);
+        const littleBaggy = supply.held.has(252);
+        const convert = p.itemSeed && starterDeck !== littleBaggy;
+        if (convert && p.variant === VARIANT.PILL && starterDeck) {
             p.variant = VARIANT.CARD;
-            p.subtype = eden.getCard(rng.step(p.itemSeed, spawn.ENTITY_SHIFT), context,
+            p.subtype = eden.getCard(loose ? p.itemSeed : rng.step(p.itemSeed, spawn.ENTITY_SHIFT), context,
                 { special: 25, rune: 10, suit: 10, nonCards: true });
-        } else if (p.itemSeed && p.variant === VARIANT.CARD && supply.held.has(252)) {
+        } else if (convert && p.variant === VARIANT.CARD && littleBaggy &&
+            ![eden.CARD_TYPE.RUNE, eden.CARD_TYPE.OBJECT].includes(context.cards.get(p.subtype)?.type)) {
             p.variant = VARIANT.PILL;
-            p.subtype = eden.getPill(rng.step(p.itemSeed, spawn.ENTITY_SHIFT), context);
+            p.subtype = eden.getPill(loose ? p.itemSeed : rng.step(p.itemSeed, spawn.ENTITY_SHIFT), context);
         }
         switch (p.variant) {
             case VARIANT.PILL: {
@@ -157,7 +163,7 @@
                 const p = stock?.pickups.find(item => item.spawn === point.spawn);
                 if (p) contents.pickups[i] = p;
                 if (p?.slot != null || point.subtype > 0 || point.variant === VARIANT.PILL) {
-                    resolveSupply(p || point, local);
+                    resolveSupply(p || point, local, p?.slot == null);
                 }
             }
             room.contents = contents;

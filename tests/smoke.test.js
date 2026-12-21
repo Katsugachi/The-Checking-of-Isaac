@@ -267,6 +267,9 @@ test('Contract from Below duplicates the rolled subtype and can suppress a norma
   assert.deepEqual(rewards(3584056373), []);
   assert.deepEqual(rewards(3893507514).map(p => [p.variant, p.subtype, p.initSeed]),
     [[300, 48, 2064036614], [300, 48, 3294109163]]);
+  // J460 converts each card to a pill with its own spawn seed.
+  supply.held.add(252);
+  assert.deepEqual(rewards(3893507514).map(p => [p.variant, p.subtype]), [[70, 8], [70, 7]]);
 });
 
 test('Greed guide uses the actual shop trinket after an earlier chest trinket', () => {
