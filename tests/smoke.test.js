@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const rng = require(path.join(root, 'engine/tsa-rng.js'));
-for (const mod of ['geometry', 'generator', 'roomconfig', 'bosspool', 'floor', 'run', 'eden', 'items', 'spawn', 'layouts', 'greed', 'guide', 'reroll', 'deals', 'analysis']) {
+for (const mod of ['geometry', 'generator', 'roomconfig', 'bosspool', 'floor', 'run', 'eden', 'items', 'spawn', 'layouts', 'awards', 'greed', 'guide', 'reroll', 'deals', 'analysis']) {
   require(path.join(root, `engine/tsa-${mod}.js`));
 }
 const analysis = require(path.join(root, 'engine/tsa-analysis.js'));
@@ -22,7 +22,7 @@ const data = {
 function analyze(seedText, plain = {}, routeLane = 'main') {
   const settings = analysis.settingsFrom(Object.assign({ character: 0, hard: false, unlocks: 'all' }, plain));
   const route = Array.from({ length: 12 }, (_, i) => routeLane === 'alt' && i + 1 >= 2 && i + 1 <= 11 ? 'alt' : 'main');
-  return analysis.analyze(rng.stringToSeed(seedText), data, settings, route, { deals: true, rerolls: 0, drops: false });
+  return analysis.analyze(rng.stringToSeed(seedText), data, settings, route, { deals: true, rerolls: 0, drops: true });
 }
 
 test('seed strings round-trip through the game encoding', () => {
@@ -206,6 +206,97 @@ test('all-unlocked Burning Basement has the observed pill colours, effects and r
   const shop = floors[0].items.find(g => g.type === 2);
   assert.deepEqual(shop.stock.slice(4).map(p => [p.subtype, p.effect]), [[11, 36], [5, 7]]);
   assert.deepEqual(shop.preview(4, 5).map(p => p.subtype), [7, 13, 13, 13, 3]);
+});
+
+test('J460 fresh Isaac pill key and loose pills on B911 XYWA', () => {
+  const { floors } = analyze('B911 XYWA', { unlocks: 'none', coins: 0 });
+  const { pills, rows } = floors[2].drops;
+  assert.deepEqual(pills.slice(1).map(p => p.effect),
+    [2, 18, 11, 6, 34, 3, 21, 25, 8, 0, 12, 14, 1].map(id => data.layouts.pills[id][0]));
+  const entry = rows.find(row => floors[2].rooms[row.room]?.index === 60 && row.source === 'On entry');
+  assert.deepEqual(entry.pickups.map(p => p.subtype), [3, 9, 2, 2, 7]);
+  assert.equal(pills[3].effect, 'Range Down');
+  assert.equal(analyze('B911 XYWA', { unlocks: 'none', character: 2 }).floors[0].drops.pills[3].effect, 'Range Up');
+  assert.equal(floors.some(f => f.drops.rows.some(row => row.source === 'Starting pill')), false);
+});
+
+test('clear rewards use combat rooms, the award seed and the shared trinket sequence', () => {
+  const { floors } = analyze('B911 XYWA', { unlocks: 'none', coins: 0 });
+  const clear = (floor, index) => floor.drops.rows.find(row =>
+    row.source === 'Clear' && floor.rooms[row.room].index === index)?.pickups;
+  assert.equal(clear(floors[0], 81), undefined);
+  assert.deepEqual(clear(floors[0], 82), []);
+  assert.equal(clear(floors[0], 69)[0].initSeed, 985608504);
+  const [pill] = clear(floors[5], 85);
+  assert.deepEqual([pill.variant, pill.subtype, pill.effect], [70, 11, 12]);
+  const [trinket] = clear(floors[5], 50);
+  assert.deepEqual([trinket.variant, trinket.subtype, trinket.name], [350, 82, 'Golden Horse Shoe']);
+  assert.equal(clear(floors[2], 58)[0].variant, 50);
+  const chests = floors[4].drops.rows.find(row => floors[4].rooms[row.room]?.index === 83).pickups;
+  assert.deepEqual(chests.map(p => [p.variant, p.initSeed]), [[60, 2258388720], [60, 1706740159]]);
+  assert.equal(chests[0].contents[0].name, 'XV - The Devil');
+  assert.equal(chests[1].contents[0].item, 732);
+});
+
+test('J460 golden chest drops with Guppy’s Tail, stacked bombs and nested chests', () => {
+  const seed = rng.stringToSeed('B911 XYWA');
+  const settings = analysis.settingsFrom({ unlocks: 'none' });
+  const supply = TSA.layouts.supplies(seed, data, settings);
+  const pools = TSA.items.createPools(seed, data.items, settings);
+  const context = { floor: { stage: 1 }, room: { type: 1 }, pools, supply };
+  const open = initSeed => TSA.awards.pickup({ initSeed, variant: 60, subtype: 1 }, context).contents;
+  const types = drops => drops.map(p => [p.variant, p.subtype]);
+  assert.deepEqual(types(open(1274786423)), [[40, 2], [40, 1], [40, 1], [10, 2], [40, 1]]);
+  assert.equal(open(3851307938)[0].item, 732);
+  assert.deepEqual(types(open(1776712207)), [[350, 82]]);
+  const [nested] = open(1494554077);
+  assert.equal(nested.variant, 60);
+  assert.deepEqual(types(nested.contents), [[20, 2], [20, 1], [10, 2], [40, 1]]);
+  supply.held.add(134);
+  const [award] = TSA.awards.clearRewards(191746917, context);
+  assert.deepEqual([award.variant, award.initSeed], [60, 2835105708]);
+  assert.deepEqual(types(award.contents), [[10, 4], [20, 1], [40, 1], [20, 1], [20, 1]]);
+});
+
+test('Contract from Below duplicates the rolled subtype and can suppress a normal award', () => {
+  const settings = analysis.settingsFrom({ unlocks: 'none' });
+  const supply = TSA.layouts.supplies(1583, data, settings);
+  const rewards = seed => TSA.awards.clearRewards(seed, { supply });
+  assert.equal(rewards(3584056373)[0].variant, 30);
+  supply.held.add(241);
+  assert.deepEqual(rewards(3584056373), []);
+  assert.deepEqual(rewards(3893507514).map(p => [p.variant, p.subtype, p.initSeed]),
+    [[300, 48, 2064036614], [300, 48, 3294109163]]);
+  // J460 converts each card to a pill with its own spawn seed.
+  supply.held.add(252);
+  assert.deepEqual(rewards(3893507514).map(p => [p.variant, p.subtype]), [[70, 8], [70, 7]]);
+});
+
+test('Greed guide uses the actual shop trinket after an earlier chest trinket', () => {
+  const { floors } = analyze('B911 XXCS', { greed: true, character: 23 });
+  const stock = floors[2].items.find(g => g.stock).stock[4];
+  assert.equal(stock.name, 'Burnt Penny');
+  const slot = floors[2].drops.rows.find(row => row.source === 'Slot 5');
+  assert.equal(slot.pickups[0], stock);
+});
+
+test('Tainted Cain breaking Crack Jacks does not consume the next trinket', () => {
+  const { floors } = analyze('B911 XHQT', { greed: true, character: 23, purchases: { 2: [3] } });
+  assert.equal(floors[1].items.find(g => g.stock).bought[0].item, 354);
+  const slot = floors[2].drops.rows.find(row => row.source === 'Slot 6');
+  assert.equal(slot.pickups[0].name, 'Lil Larva');
+});
+
+test('Greed pill locations follow live shop purchases and exclude standard room awards', () => {
+  for (const greedier of [false, true]) {
+    const first = purchases => analyze('C1CK KWDX', { greed: true, greedier, purchases }).floors[0];
+    const before = first({});
+    assert.equal(before.drops.rows.some(row => row.source === 'Clear'), false);
+    const slot = f => f.drops.rows.find(row => row.source === 'Slot 5')?.pickups[0];
+    assert.equal(slot(before).subtype, 11);
+    assert.equal(before.drops.pills[11].effect, 'Power Pill!');
+    assert.equal(slot(first({ 1: [4] })).subtype, 7);
+  }
 });
 
 test('guide is deterministic and explains a repeatable Greed economy and an early synergy', () => {
