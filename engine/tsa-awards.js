@@ -275,7 +275,8 @@
             const context = { floor, room, pools: scratch, supply };
             add(room, 'On entry', entryLoot(room.contents.pickups, context));
             for (const p of group?.bought || []) {
-                if (p.variant === 350 || p.item === 354) supply.trinkets.draw();
+                const crackJacks = p.item === 354 && root.TSA.inventory.canTake(supply.settings.character, pools.data.items, p.item);
+                if (p.variant === 350 || crackJacks) supply.trinkets.draw();
             }
             for (const p of group?.stock || group?.pickups || []) {
                 if (p.slot == null || ![70, 350].includes(p.variant)) continue;

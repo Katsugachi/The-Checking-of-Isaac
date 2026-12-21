@@ -269,6 +269,13 @@ test('Contract from Below duplicates the rolled subtype and can suppress a norma
     [[300, 48, 2064036614], [300, 48, 3294109163]]);
 });
 
+test('Tainted Cain breaking Crack Jacks does not consume the next trinket', () => {
+  const { floors } = analyze('B911 XHQT', { greed: true, character: 23, purchases: { 2: [3] } });
+  assert.equal(floors[1].items.find(g => g.stock).bought[0].item, 354);
+  const slot = floors[2].drops.rows.find(row => row.source === 'Slot 6');
+  assert.equal(slot.pickups[0].name, 'Lil Larva');
+});
+
 test('Greed pill locations follow live shop purchases and exclude standard room awards', () => {
   for (const greedier of [false, true]) {
     const first = purchases => analyze('C1CK KWDX', { greed: true, greedier, purchases }).floors[0];
