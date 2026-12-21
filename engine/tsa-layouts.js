@@ -116,7 +116,7 @@
         return { ...source, trinkets, inventory, held: inventory?.held || new Set(source.held) };
     }
 
-    function resolveSupply(p, supply) {
+    function resolveSupply(p, supply, loose = false) {
         const { context, effects, trinkets, names } = supply;
         if (p.itemSeed && p.variant === VARIANT.PILL && supply.held.has(251)) {
             p.variant = VARIANT.CARD;
@@ -135,7 +135,7 @@
                 break;
             }
             case VARIANT.CARD:
-                p.subtype ||= eden.getCard(p.itemSeed, context, { special: 25, rune: 0, suit: 10, nonCards: true });
+                p.subtype ||= eden.getCard(p.itemSeed, context, { special: 25, rune: loose ? 10 : 0, suit: 10, nonCards: true });
                 p.name = names.cards[p.subtype];
                 break;
             case VARIANT.TRINKET:

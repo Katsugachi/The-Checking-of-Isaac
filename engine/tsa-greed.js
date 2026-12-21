@@ -229,7 +229,7 @@
             const { spawns } = layouts.entries(data, 'g0', entry.index);
             const pickups = spawn.roomPickups(branch, { type, spawns }, seeds.spawn, { awardSeed: seeds.award, cycles: f.cycles });
             if (type === RT.DEVIL) for (const p of pickups) p.sale = false;
-            return { type, variant: entry.variant, seeds, pickups };
+            return { type, variant: entry.variant, stage: 'g0', row: entry.index, seeds, pickups };
         }
         const devilPool = visit === 'devil' ? pools : pools.clone();
         const angelPool = visit === 'angel' ? pools : pools.clone();
