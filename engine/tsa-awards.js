@@ -280,8 +280,10 @@
             }
             for (const p of group?.stock || group?.pickups || []) {
                 if (p.slot == null || ![70, 350].includes(p.variant)) continue;
-                const stock = p.variant === 350 ? pickup({ ...p, subtype: 0 }, context) : p;
-                add(room, 'Slot ' + (p.slot + 1), [stock]);
+                // The shop already resolved this slot, including refills.
+                // Only advance the independent stream for later loose loot.
+                if (p.variant === 350) supply.trinkets.draw();
+                add(room, 'Slot ' + (p.slot + 1), [p]);
             }
             if (room.type === RT.BOSS) {
                 for (const reward of floor.rewards || []) {

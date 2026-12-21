@@ -269,6 +269,14 @@ test('Contract from Below duplicates the rolled subtype and can suppress a norma
     [[300, 48, 2064036614], [300, 48, 3294109163]]);
 });
 
+test('Greed guide uses the actual shop trinket after an earlier chest trinket', () => {
+  const { floors } = analyze('B911 XXCS', { greed: true, character: 23 });
+  const stock = floors[2].items.find(g => g.stock).stock[4];
+  assert.equal(stock.name, 'Burnt Penny');
+  const slot = floors[2].drops.rows.find(row => row.source === 'Slot 5');
+  assert.equal(slot.pickups[0], stock);
+});
+
 test('Tainted Cain breaking Crack Jacks does not consume the next trinket', () => {
   const { floors } = analyze('B911 XHQT', { greed: true, character: 23, purchases: { 2: [3] } });
   assert.equal(floors[1].items.find(g => g.stock).bought[0].item, 354);
