@@ -24,8 +24,8 @@
 
     // The second draw is consumed even at zero luck. The battery and bag
     // overrides also consume draws regardless of the selected pickup.
-    function clearReward(seed, supply) {
-        const { settings, held } = supply;
+    function clearRewards(seed, context) {
+        const { settings, held } = context.supply;
         const r = new IsaacRNG(seed, spawn.AWARD_SHIFT);
         const luck = Math.max(0, Math.min(10, settings.luck || 0));
         let roll = r.randomFloat();
@@ -39,8 +39,19 @@
             if (!r.randomInt(3)) variant = r.randomInt(2) ? 60 : 50;
             else if (!r.randomInt(3)) variant = 0;
         }
-        if (!variant || (settings.hard && variant === 10 && r.randomInt(100) >= 66)) return null;
-        return { variant, subtype: 0, initSeed: r.next() };
+        if (!variant) return [];
+        // Contract from Below suppresses or doubles an award, except trinkets.
+        const contract = held.has(241) && variant !== 350;
+        if (contract && r.randomFloat() < f32(0.333)) return [];
+        if (settings.hard && variant === 10 && r.randomInt(100) >= 66) return [];
+        if (held.has(514)) r.next(); // Broken Modem checks for a duplication.
+        const first = pickup({ variant, initSeed: r.next() }, context);
+        if (!contract) return [first];
+        // The second spawn repeats the subtype except for chests, which
+        // independently roll their special variant and their contents.
+        const subtype = first.contents || first.variant === 360 || (first.variant >= 50 && first.variant <= 58)
+            ? 0 : first.subtype;
+        return [first, pickup({ variant, subtype, initSeed: r.next() }, context)];
     }
 
     function awardVariant(roll, r, held) {
@@ -281,8 +292,7 @@
                     if (extra?.trinket) add(room, 'Bonus', [{ name: supply.names.trinkets[extra.trinket] }]);
                 }
             } else if (!floor.greed && hasFight(room, data)) {
-                const award = clearReward(room.seeds.award, supply);
-                add(room, 'Clear', award ? [pickup(award, context)] : []);
+                add(room, 'Clear', clearRewards(room.seeds.award, context));
             }
         }
         for (const wave of floor.waves || []) {
@@ -303,6 +313,6 @@
         return { pills, rows };
     }
 
-    root.TSA.awards = { pickup, clearReward, pillTable, floorLoot };
+    root.TSA.awards = { pickup, clearRewards, floorLoot };
     if (typeof module !== 'undefined') module.exports = root.TSA.awards;
 })(typeof self !== 'undefined' ? self : globalThis);

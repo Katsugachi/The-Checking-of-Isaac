@@ -6,7 +6,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 const rng = require(path.join(root, 'engine/tsa-rng.js'));
-for (const mod of ['geometry', 'generator', 'roomconfig', 'bosspool', 'floor', 'run', 'eden', 'items', 'spawn', 'layouts', 'greed', 'guide', 'reroll', 'deals', 'analysis']) {
+for (const mod of ['geometry', 'generator', 'roomconfig', 'bosspool', 'floor', 'run', 'eden', 'items', 'spawn', 'layouts', 'awards', 'greed', 'guide', 'reroll', 'deals', 'analysis']) {
   require(path.join(root, `engine/tsa-${mod}.js`));
 }
 const analysis = require(path.join(root, 'engine/tsa-analysis.js'));
@@ -253,9 +253,20 @@ test('J460 golden chest drops with Guppy’s Tail, stacked bombs and nested ches
   assert.equal(nested.variant, 60);
   assert.deepEqual(types(nested.contents), [[20, 2], [20, 1], [10, 2], [40, 1]]);
   supply.held.add(134);
-  const award = TSA.awards.clearReward(191746917, supply);
+  const [award] = TSA.awards.clearRewards(191746917, context);
   assert.deepEqual([award.variant, award.initSeed], [60, 2835105708]);
-  assert.deepEqual(types(open(award.initSeed)), [[10, 4], [20, 1], [40, 1], [20, 1], [20, 1]]);
+  assert.deepEqual(types(award.contents), [[10, 4], [20, 1], [40, 1], [20, 1], [20, 1]]);
+});
+
+test('Contract from Below duplicates the rolled subtype and can suppress a normal award', () => {
+  const settings = analysis.settingsFrom({ unlocks: 'none' });
+  const supply = TSA.layouts.supplies(1583, data, settings);
+  const rewards = seed => TSA.awards.clearRewards(seed, { supply });
+  assert.equal(rewards(3584056373)[0].variant, 30);
+  supply.held.add(241);
+  assert.deepEqual(rewards(3584056373), []);
+  assert.deepEqual(rewards(3893507514).map(p => [p.variant, p.subtype, p.initSeed]),
+    [[300, 48, 2064036614], [300, 48, 3294109163]]);
 });
 
 test('Greed pill locations follow live shop purchases and exclude standard room awards', () => {
