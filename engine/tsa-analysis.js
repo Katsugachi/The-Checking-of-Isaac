@@ -18,7 +18,6 @@
     const dealsModule = () => T.deals || root.TSA.deals || (typeof require === 'function' ? require('./tsa-deals.js') : null);
     const awardsModule = () => T.awards || root.TSA.awards || (typeof require === 'function' ? require('./tsa-awards.js') : null);
     const rerollModule = () => T.reroll || root.TSA.reroll || (typeof require === 'function' ? require('./tsa-reroll.js') : null);
-    const COLLECTIBLE = 100;
 
     // order in which item rooms are entered on every floor
     const VISIT_ORDER = [RT.TREASURE, RT.PLANETARIUM, RT.LIBRARY, RT.SECRET, RT.SUPERSECRET, RT.ULTRASECRET, RT.CURSE,
@@ -177,11 +176,11 @@
      * opts: { items: false to skip the item simulation, edenContext, planetariums: true to add withPlanetarium to
      * floors whose Planetarium missed its roll, forcePlanetarium: floor n built with its Planetarium, deals: true to
      * add the Devil and Angel Room behind the boss (their items on pool copies: which one opens is up to the run),
-     * drops: true to add what lies in each room on entry and what clearing it gives (data.pickups needed),
+     * drops: true to include the guide's pill key, entry pickups, chests and room-clear awards,
      * rerolls: n to give every item pedestal the next n items of The D6 and the Eternal D6 (pickup.rerolls,
      * pickup.eternalRerolls, the same on the boss reward) }.
-     * Returns { floors: [floor + { items: [{ room, type, pickups }], reward, withPlanetarium, deals, drops: [{ room,
-     * type, layout, slots, reward }] }], eden, blessing, warnings } */
+     * Returns { floors: [floor + { items: [{ room, type, pickups }], reward, withPlanetarium, deals, drops }],
+     * eden, blessing, warnings } */
     function analyze(startSeed, data, settings, route, opts) {
         const o = opts || {};
         const start = startKit(startSeed, data, settings || {}, o.edenContext);
@@ -195,9 +194,8 @@
         if (pools) for (const id of start.held) pools.removeCollectible(id);
         const kit = start.kit;
         const supply = data.layouts && data.eden && pools ? T.layouts.supplies(startSeed, data, s, kit) : null;
-        const A = o.drops && pools && data.pickups ? awardsModule() : null;
-        // cards, pills and trinkets of drops: the run's card/pill availability and its one trinket sequence
-        const runPickups = A ? A.createRunPickups(startSeed, { data: data.eden, unlocked: s.unlocked }) : null;
+        const awards = o.drops && supply ? awardsModule() : null;
+        const loot = awards && T.layouts.forkSupplies(supply);
         const floors = [];
         const bag = pools && new inventory.Inventory(startSeed, s.character, data.items.items);
         if (bag) {
@@ -241,7 +239,11 @@
                 { owns, run: r, deals: o.deals });
             if (supply && !s.greed) T.layouts.populate(f, data.layouts, supply);
             if (o.deals && !s.greed) f.deals = dealsOf(r, f, pools, s, owns, history);
-            if (runPickups) f.drops = dropsOf(f, pools, data, s, A, runPickups);
+            if (awards) {
+                const order = f.rooms.slice().sort((a, b) => rank(a.type) - rank(b.type));
+                loot.held = supply.held;
+                f.drops = awards.floorLoot(f, order, pools, loot, kit, data.pickups);
+            }
             if (bag) inventory.plan(f, bag, pools, s.actions?.[n] || [], rerollModule());
             if (!s.greed && f.deals?.possible && !f.deals.visit) {
                 f.deals.doorChances = doorChances(f, owns, history);
@@ -467,37 +469,6 @@
                 if (!f.reward) f.reward = reward;
             }
         }
-    }
-
-    /* ----------------------------------------- Pickups and clear rewards ------------------------------------------ */
-
-    /* Pickups, slot machines and beggars a room's layout puts down when it is entered (items and shop wares are in
-     * f.items) and its clear reward, in the visiting order of the item rooms. Runs on a copy of the pools: the
-     * pedestals were already drawn there. */
-    function dropsOf(f, pools, data, s, A, runPickups) {
-        const scratch = pools.clone();
-        const base = { hard: !!s.hard, stage: f.stage, unlocked: s.unlocked, luck: s.luck || 0, eden: runPickups.eden,
-            trinketPool: runPickups.trinketPool };
-        const order = f.rooms.slice().sort((a, b) => rank(a.type) - rank(b.type));
-        const out = [];
-        for (const room of order) {
-            if (room.type === RT.BOSS || room.skipped || !room.seeds || room.row < 0) continue;
-            const ctx = Object.assign({}, base, { roomShape: room.shape });
-            const at = layoutOf(room);
-            const rec = spawn.roomRecord(data.pickups, at.stage, at.row);
-            const layout = rec ? A.layoutPickups(scratch, rec, room.seeds.spawn, ctx)
-                .filter(p => p.variant && p.variant !== COLLECTIBLE && p.slot === undefined) : [];
-            const slots = rec ? A.layoutSlots(rec, room.seeds.spawn, ctx) : [];
-            for (const sl of slots) if (sl.pickup) layout.push(sl.pickup);
-            let reward = null;
-            if (A.roomHasFight(data.pickups, at.stage, at.row, room.seeds.spawn)) {
-                const target = { type: at.type ?? room.type, variant: at.variant, subtype: at.subtype, gridIndex: room.index };
-                reward = A.clearReward(scratch, target, room.seeds, ctx);
-            }
-            const machines = slots.filter(sl => !sl.pickup);
-            if (layout.length || machines.length || reward) out.push({ room: room.id, type: room.type, layout, slots: machines, reward });
-        }
-        return out;
     }
 
     function rank(type) {

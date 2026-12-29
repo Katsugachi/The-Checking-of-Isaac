@@ -387,7 +387,7 @@
         pickups: data.pickups,
       }, settingsFor(c), route, {
         deals: true,
-        drops: false,
+        drops: true,
         planetariums: !c.greed,
         rerolls: [0, 10].includes(c.character) ? 1 : 0,
       });
@@ -496,6 +496,7 @@
   function renderGuide(c, result) {
     const panel = $('guide');
     panel.hidden = false;
+    const previousLoot = $('floor-loot');
     const body = clear($('guide-body'));
     const guide = TSA.guide.evaluate(result, settingsFor(c), {
       items: data.itemsData, layouts: data.layouts, rooms: data.rooms, eden: data.eden,
@@ -505,6 +506,7 @@
     body.appendChild(h('p', 'muted', 'Estimate assuming the purchases and room visits below. 1 is a free win. 6 is reserved for very hard runs with exceptionally weak items.'));
     if (c.greed) body.appendChild(h('p', 'muted', 'Checks current stock and up to 10 refills per slot for money loops and D20 setups. Record purchases with Buy to recalculate later offers.'));
     for (const reason of guide.reasons) body.appendChild(h('p', '', reason));
+    if (result.floors.length) body.appendChild(renderLoot(result.floors, panel.open ? previousLoot : null));
     const steps = h('dl', 'steps');
     for (const step of guide.steps) {
       if (!step.advice.length && !step.inventory) continue;
@@ -514,6 +516,74 @@
       steps.append(h('dt', '', step.name), actions);
     }
     body.appendChild(steps);
+  }
+
+  function lootName(p, pills) {
+    if (p.item) return itemName(p.item);
+    if (p.variant === 70) {
+      const pill = TSA.eden.describePill(p.subtype);
+      const effect = pill.gold ? 'Random effect per use' : pills[pill.color].effect;
+      return (pill.horse ? 'Horse pill' : 'Pill') + ' · ' + pill.name + ' → ' + effect;
+    }
+    if (p.variant === 350) return 'Trinket · ' + p.name;
+    if (p.contents) return supplyName(p) + ' → ' + lootList(p.contents, pills);
+    return supplyName(p);
+  }
+
+  function lootList(pickups, pills) {
+    const counts = new Map();
+    for (const p of pickups) {
+      const name = lootName(p, pills);
+      counts.set(name, (counts.get(name) || 0) + 1);
+    }
+    return Array.from(counts, ([name, count]) => count === 1 ? name : count + ' × ' + name).join(', ');
+  }
+
+  function renderLoot(floors, previous) {
+    const details = h('details');
+    details.id = 'floor-loot';
+    details.open = !!previous?.open;
+    const select = h('select');
+    select.setAttribute('aria-label', 'Loot floor');
+    for (const floor of floors) select.add(new Option(floor.name, floor.n));
+    const last = previous?.querySelector('select').value;
+    if (floors.some(f => String(f.n) === last)) select.value = last;
+    const content = h('div', 'loot-content');
+    const list = h('dl', 'steps');
+    const key = h('ul', 'compact-list');
+    const legend = h('div');
+    legend.append(h('h3', '', 'Pill colours'), key);
+    content.append(list, legend);
+    function showFloor() {
+      const floor = floors[select.selectedIndex];
+      const { pills, rows } = floor.drops;
+      clear(list);
+      clear(key);
+      for (const pill of pills.slice(1)) {
+        const line = h('li');
+        line.append(h('span', 'muted', pill.color + ' · '), pill.effect);
+        key.appendChild(line);
+      }
+      for (const row of rows) {
+        const room = floor.rooms[row.room];
+        const label = h('dt', '', room ? roomTitle(floor, room) : row.source);
+        if (room) label.appendChild(h('span', 'muted', row.source));
+        const rewards = h('dd');
+        if (!row.pickups.length) rewards.textContent = 'No drop';
+        for (const p of row.pickups) {
+          const location = p.x != null && row.pickups.length > 1 ? '(' + p.x + ', ' + p.y + ') · ' : '';
+          rewards.appendChild(h('div', '', location + lootName(p, pills)));
+        }
+        list.append(label, rewards);
+      }
+      if (!rows.length) list.append(h('dt', '', 'No predicted pickups'));
+    }
+    select.addEventListener('change', showFloor);
+    showFloor();
+    details.append(h('summary', '', 'Pills, room drops & chest contents'), select,
+      h('p', 'muted', 'Assumes the luck in Constraints and opening chests in the order shown. Room order, skipped chests and item effects can change drops. Pill effects can change at low health.'),
+      content);
+    return details;
   }
 
   function roomTitle(f, room) {
@@ -1005,13 +1075,18 @@
 
   function supplyName(p) {
     if (p.name) return p.name;
-    if (p.variant === 10) return ['Pickup', 'Red heart', 'Half red heart', 'Soul heart', 'Eternal heart', 'Double red heart'][p.subtype] || `Heart ${p.subtype}`;
-    if (p.variant === 20) return ['Pickup', 'Penny', 'Nickel', 'Dime'][p.subtype] || `Coin ${p.subtype}`;
-    if (p.variant === 30) return p.subtype === 2 ? 'Key ring' : 'Key';
-    if (p.variant === 40) return ({ 1: 'Bomb', 2: 'Double bomb', 3: 'Troll bomb', 4: 'Golden bomb', 5: 'Mega troll bomb' })[p.subtype] || `Bomb ${p.subtype}`;
+    if (p.variant === 10) return ['Heart', 'Red heart', 'Half red heart', 'Soul heart', 'Eternal heart', 'Double red heart',
+      'Black heart', 'Golden heart', 'Half soul heart', 'Scared heart', 'Blended heart', 'Bone heart', 'Rotten heart'][p.subtype] || 'Heart';
+    if (p.variant === 20) return ['Coin', 'Penny', 'Nickel', 'Dime', 'Double penny', 'Lucky penny', 'Sticky nickel', 'Golden penny'][p.subtype] || 'Coin';
+    if (p.variant === 30) return ['Key', 'Key', 'Golden key', 'Key ring', 'Charged key'][p.subtype] || 'Key';
+    if (p.variant === 40) return ['Bomb', 'Bomb', 'Double bomb', 'Troll bomb', 'Golden bomb', 'Mega troll bomb', 'Golden troll bomb'][p.subtype] || 'Bomb';
+    if (p.variant >= 50 && p.variant <= 58) return ['Chest', 'Stone chest', 'Spiked chest', 'Eternal chest',
+      'Mimic chest', 'Old chest', 'Wooden chest', 'Mega chest', 'Haunted chest'][p.variant - 50];
+    if (p.variant === 60) return 'Golden chest';
+    if (p.variant === 360) return 'Red chest';
     if (p.variant === 69) return 'Grab bag';
     if (p.variant === 70) return 'Pill';
-    if (p.variant === 90) return 'Battery';
+    if (p.variant === 90) return ['Battery', 'Battery', 'Micro battery', 'Mega battery', 'Golden battery'][p.subtype] || 'Battery';
     if (p.variant === 300) return p.subtype ? `Card/rune ${p.subtype}` : 'Card/rune';
     if (p.variant === 350) return 'Trinket';
     return `Pickup ${p.variant}/${p.subtype}`;

@@ -189,6 +189,15 @@ summary { cursor: pointer; font-weight: 500; }
 #guide-body { max-width: 95ch; padding: 10px 0; }
 #guide-body strong { font-size: 18px; }
 #guide-body p, .restocks p { margin: 4px 0; }
+#floor-loot { margin: 12px 0; border-block: 1px solid var(--line); padding: 10px 0; }
+#floor-loot select { margin: 10px 0 4px; }
+.loot-content { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: start; margin: 12px 0 4px; }
+.loot-content .steps { margin: 0; overflow-wrap: anywhere; }
+.loot-content dt span { display: block; font-weight: 400; }
+.loot-content h3 { margin: 0 0 6px; font-size: inherit; }
+@media (max-width: 800px) {
+  .loot-content { grid-template-columns: minmax(0, 1fr); }
+}
 .steps { display: grid; grid-template-columns: max-content 1fr; gap: 9px 18px; }
 .steps dt { font-weight: 700; }
 .steps dd { margin: 0; }
