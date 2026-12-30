@@ -1,4 +1,4 @@
-# The Checking of Isaac
+# The Finding of Isaac (Formerly Checking of Isaac)
 
 Choose Normal, Hard, Greed or Greedier. Select a room by its map position or in the room list to see initial spawns. Clicking a treasure room on the map toggles its visit. Load a local save under Constraints for partial unlocks.
 
