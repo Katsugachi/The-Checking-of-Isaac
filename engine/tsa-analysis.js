@@ -96,6 +96,7 @@
             taintedKeeper: p.character === CHAR.TAINTED_KEEPER, lazarus: p.character === CHAR.LAZARUS,
             pickups: cleanPickups(p.pickups), purchases: p.purchases || {}, dealVisits: p.dealVisits || {},
             actions: p.actions || {},
+            dealRoute: p.dealRoute,
             floorResources: p.floorResources || {},
         };
     }

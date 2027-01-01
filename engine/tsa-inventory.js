@@ -161,17 +161,19 @@
             if (!face || face !== action.item) continue;
             const room = floor.rooms.find(r => r.id === offer.room) || { type };
             const context = { ...room, greedSecondTreasure: floor.greed && type === 4 && room.index === 98 };
-            if (action.spin) {
+            if (action.spin || action.d6) {
                 // Apply the die to every remaining pedestal in the room.
                 const targets = list.filter(o => o.source === source && !chosen.has(o.group) && o.p.item);
                 const states = targets.map(o => reroll.pedestalFrom({
                     ...o.p, initSeed: o.p.initSeed ?? o.p.itemSeed, item: o === offer ? face : o.p.item,
                 }));
-                reroll.useDie(pools, states, context, reroll.DIE.SPINDOWN,
+                const results = reroll.useDie(pools, states, context, action.d6 ? reroll.DIE.D6 : reroll.DIE.SPINDOWN,
                     { cycles: cycles(bag.character, id => bag.held.has(id)) });
                 targets.forEach((o, i) => {
                     const state = states[i];
-                    Object.assign(o.p, { item: state.item, initSeed: state.initSeed, cycle: state.cycle, gone: state.gone });
+                    Object.assign(o.p, { item: state.item, initSeed: state.initSeed, cycle: state.cycle, gone: state.gone,
+                        price: state.price });
+                    if (results[i]?.pool >= 0) o.p.pool = results[i].pool;
                 });
                 continue;
             }
@@ -183,7 +185,28 @@
             chosen.add(offer.group);
             taken.push({ item: face, dropped, source });
         }
+        // D6 forecasts are computed on demand from the pools as they stand now.
+        const snapshot = pools.clone();
+        const held = cycles(bag.character, id => bag.held.has(id));
         for (const offer of list) {
+            const room = floor.rooms.find(r => r.id === offer.room) || { type: offer.type };
+            offer.d6 = (face, n = 5) => {
+                const targets = list.filter(o => o.source === offer.source && !chosen.has(o.group) && o.p.item);
+                const records = targets.map(o => ({
+                    ...o.p, initSeed: o.p.initSeed ?? o.p.itemSeed,
+                    item: o === offer ? [o.p.item, ...(o.p.cycle || [])][face] : o.p.item,
+                }));
+                // Entering an unvisited deal room removes its offers from the pools first.
+                let from = snapshot;
+                const deal = (offer.source === 'devil' || offer.source === 'angel') && !floor.deals.visit
+                    && floor.deals[offer.source];
+                if (deal) {
+                    from = snapshot.clone();
+                    root.TSA.deals.dealPickups(from, deal.config, deal.seeds, { cycles: held });
+                }
+                const { chains } = reroll.rerollChains(from, records, room, n, { die: reroll.DIE.D6, cycles: held });
+                return (chains[targets.indexOf(offer)] || []).map(step => step.item);
+            };
             if (chosen.has(offer.group)) offer.available = false;
             offer.faces = [offer.p.item, ...(offer.p.cycle || [])].filter(Boolean).map((item, face) => ({
                 item, face, spins: reroll.spindownChain(item, 5, pools),

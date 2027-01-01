@@ -145,7 +145,11 @@
       });
     });
     $('controls').addEventListener('input', schedule);
-    $('controls').addEventListener('change', schedule);
+    // Text fields already update on input. Their late change event would re-render
+    // under the next click and close the panel that was just opened.
+    $('controls').addEventListener('change', event => {
+      if (!event.target.matches('input:not([type="checkbox"])')) schedule();
+    });
     $('save-file').addEventListener('click', () => $('save-input').click());
     $('save-input').addEventListener('change', importSave);
     setSave(null);
@@ -312,6 +316,7 @@
       lowHealth: c.lowHealth,
       enterTreasureRooms: c.enterTreasureRooms,
       devilVisited: c.devilVisited,
+      dealRoute: state.dealRoute,
       bookPickedUp: c.bookPickedUp,
       noCurses: c.noCurses,
       luck: c.luck,
@@ -336,7 +341,7 @@
     $('guide').hidden = true;
     clear($('guide-body'));
     $('run-title').textContent = label;
-    $('run-subtitle').textContent = 'Generation withheld until the invalid constraint is corrected.';
+    $('run-subtitle').textContent = label ? 'Generation withheld until the invalid constraint is corrected.' : 'Enter a seed to see its floors.';
     clear($('floor-nav'));
     clear($('curses'));
     clear($('eden-panel'));
@@ -477,7 +482,7 @@
       nav.appendChild(b);
     }
   }
-  function shortFloorName(name) { return name.replace('Burning ', 'B.').replace('Flooded ', 'F.').replace('Scarred ', 'S.').replace(' II', '2').replace(' I', '1'); }
+  function shortFloorName(name) { return name.replace('Burning ', 'B.').replace('Flooded ', 'F.').replace('Scarred ', 'S.').replace(' II', ' 2').replace(' I', ' 1'); }
 
   function renderEden(c, result) {
     const panel = $('eden-panel');
@@ -502,7 +507,31 @@
       items: data.itemsData, layouts: data.layouts, rooms: data.rooms, eden: data.eden,
     }, bossName);
     body.appendChild(h('strong', '', guide.score + '/' + TSA.guide.maxScore + ' · ' + guide.label));
-    if (guide.devilPlan) body.appendChild(h('p', '', guide.devilPlan.opening));
+    if (guide.devilPlan || guide.angelPlan) {
+      const picker = h('div', 'segmented');
+      picker.setAttribute('role', 'group');
+      picker.setAttribute('aria-label', 'Deal route to follow');
+      // Show "Best" when the saved choice has no route on this seed.
+      const picked = guide[state.dealRoute + 'Plan'] ? state.dealRoute : '';
+      for (const [value, text] of [['', 'Best'], ['angel', 'Angel'], ['devil', 'Devil']]) {
+        const button = h('button', picked === value ? 'active' : '', text);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(picked === value));
+        button.disabled = !!value && !guide[value + 'Plan'];
+        button.onclick = () => {
+          state.dealRoute = value;
+          update();
+          document.querySelector('.segmented button.active')?.focus({ preventScroll: true });
+        };
+        picker.appendChild(button);
+      }
+      body.appendChild(picker);
+      for (const plan of [guide.angelPlan, guide.devilPlan]) {
+        if (!plan) continue;
+        const card = h('p', 'deal-plan' + (plan === guide.dealPlan ? ' chosen' : ''), plan.opening);
+        body.appendChild(card);
+      }
+    }
     body.appendChild(h('p', 'muted', 'Estimate assuming the purchases and room visits below. 1 is a free win. 6 is reserved for very hard runs with exceptionally weak items.'));
     if (c.greed) body.appendChild(h('p', 'muted', 'Checks current stock and up to 10 refills per slot for money loops and D20 setups. Record purchases with Buy to recalculate later offers.'));
     for (const reason of guide.reasons) body.appendChild(h('p', '', reason));
@@ -516,6 +545,10 @@
       steps.append(h('dt', '', step.name), actions);
     }
     body.appendChild(steps);
+    // Summary and loot sit beside the floor steps on wide screens.
+    const overview = h('div');
+    while (body.firstChild !== steps) overview.appendChild(body.firstChild);
+    body.prepend(overview);
   }
 
   function lootName(p, pills) {
@@ -790,12 +823,15 @@
       for (const face of offer.faces) {
         const at = offer.faces.length > 1 ? ' · face ' + (face.face + 1) : '';
         choice.add(new Option(label + at + ' · ' + itemName(face.item), options.length));
-        options.push({ ...face, key: offer.key });
+        options.push({ ...face, key: offer.key, d6: offer.d6 });
       }
     }
     const replace = swapSelector(plan);
     const take = h('button', '', 'Take');
     const spin = h('button', '', 'Spindown room');
+    const roll = h('button', 'filled', 'Roll D6');
+    const hasD6 = state.character === 0 || plan.entries.some(p => p.item === 105);
+    const forecast = h('p', 'd6-forecast');
     const undo = h('button', '', 'Undo');
     undo.disabled = !actions.length;
     undo.onclick = () => apply(null);
@@ -807,6 +843,10 @@
         apply({ key, item, face, spin, replace: Number(replace.value) });
       };
       take.onclick = () => record(false);
+      roll.onclick = () => {
+        const { key, item, face } = selected();
+        apply({ key, item, face, d6: true });
+      };
       spin.onclick = () => record(true);
       choice.onchange = () => {
         const { item, spins } = selected();
@@ -815,13 +855,18 @@
         replace.hidden = !replace.length || !TSA.inventory.occupiesSlot(data.itemsData.items, item);
         preview.textContent = spins.length ? 'Spindown · ' + spins.map(id => id ? itemName(id) : 'Empty').join(' → ')
           : 'This pedestal cannot be rerolled.';
+        const rolls = hasD6 ? selected().d6(selected().face) : [];
+        roll.disabled = !rolls.length;
+        forecast.textContent = rolls.length ? 'D6 rolls in order: ' + rolls.map(id => id ? itemName(id) : 'Empty').join(' → ') : '';
       };
       choice.onchange();
-      tools.append(choice, replace, take, spin);
+      tools.append(choice, replace, take);
+      if (hasD6) tools.append(roll);
+      tools.append(spin);
     }
     tools.appendChild(undo);
-    details.append(tools, preview);
-    details.appendChild(h('p', 'muted', 'Simulate with the required charges and costs. Each pedestal gives one item. Spindown uses the selected face and the first face on other stands in the room.'));
+    details.append(tools, forecast, preview);
+    details.appendChild(h('p', 'muted', 'Simulate with the required charges and costs. Each pedestal gives one item. A D6 roll rerolls every pedestal left in the room and updates later floors. Spindown uses the selected face and the first face on other stands in the room.'));
     if (f.greed) details.appendChild(h('p', 'muted', 'Record shop actions in Replenishments. They run before these picks. Select a deal visit to include its items.'));
     const showRolls = rolls => rolls.map(p => itemName(p.from) + ' → ' + itemName(p.item)).join(' · ');
     if (plan.rolls.length) details.appendChild(h('p', '', 'D4 used · ' + showRolls(plan.rolls)));
