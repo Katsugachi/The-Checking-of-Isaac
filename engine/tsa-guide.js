@@ -378,7 +378,7 @@
 
     // Compare the seeded door roll with each reachable damage state. An open
     // door resets the chance even when the player walks past it.
-    function nextDevil(floors, history, allowHit, value) {
+    function nextDeal(kind, floors, history, allowHit, value) {
         const D = root.TSA.deals;
         let best;
         function search(index, state, steps, hits) {
@@ -402,9 +402,9 @@
             else opened.devilSpawned = true;
             const krampus = d.devil.krampus;
             const fight = state.dealsTaken ? krampus?.ifDealTaken : state.devilVisited && krampus?.ifVisited;
-            if (!angel && !fight) {
+            if (kind === (angel ? 'angel' : 'devil') && (angel || !fight)) {
                 for (const offer of f.plan.offers) {
-                    if (offer.source !== 'devil' || !offer.available) continue;
+                    if (offer.source !== kind || !offer.available) continue;
                     for (const face of offer.faces) {
                         const strength = value(face);
                         if (strength < 3 || owns(face.item)) continue;
@@ -413,7 +413,8 @@
                         if (best && best.rank >= rank) continue;
                         const action = { key: offer.key, item: face.item, face: face.face };
                         const target = { n: f.n, name: f.name, action, price: offer.p.price, chance: Math.min(1, clean), roll };
-                        best = { rank, target, steps, history: { ...opened, devilVisited: true, dealsTaken: true } };
+                        best = { rank, strength, target, steps,
+                            history: angel ? { ...opened } : { ...opened, devilVisited: true, dealsTaken: true } };
                     }
                 }
             }
@@ -430,7 +431,8 @@
         return best;
     }
 
-    function planDevils(result, settings, data, value, name) {
+    function planDeals(kind, result, settings, data, value, name) {
+        const Kind = kind === 'angel' ? 'Angel' : 'Devil';
         if (settings.greed || settings.character === 23 || !root.TSA.deals) return;
         const { character } = settings;
         const lost = character === 10 || character === 31;
@@ -456,7 +458,7 @@
         while (true) {
             const eligible = run.floors.filter(f => f.n > start && f.stage <= lastStage && f.deals?.possible && f.plan && !f.greed);
             // After paying for a deal we cannot assume spare red health.
-            const pick = nextDevil(eligible, history, allowHit && !history.dealsTaken, value);
+            const pick = nextDeal(kind, eligible, history, allowHit && !history.dealsTaken, value);
             if (!pick) break;
             const { target, steps } = pick;
             if (!targets.length) saveFirst = !history.devilSpawned && !history.angelSpawned &&
@@ -475,12 +477,12 @@
             }
             const item = name(target.action.item);
             const cost = lost ? 'your free pick' : target.price > 0 ? target.price + '¢' :
-                target.price < 0 ? -target.price + '♥ base cost' : 'free';
+                kind === 'devil' && target.price < 0 ? -target.price + '♥ base cost' : 'free';
             const face = target.action.face ? ' on face ' + (target.action.face + 1) : '';
             tips.set(target.n, protect + target.name + '. The ' + percent(target.chance) +
-                ' door chance beats this seed’s ' + percent(target.roll) + ' roll. Enter the Devil Room for ' +
-                item + face + ' (' + cost + ').' + (lost ? '' : ' Check the live price and keep enough health to survive.'));
-            targets.push(target);
+                ' door chance beats this seed’s ' + percent(target.roll) + ' roll. Enter the ' + Kind + ' Room for ' +
+                item + face + ' (' + cost + ').' + (lost || kind === 'angel' ? '' : ' Check the live price and keep enough health to survive.'));
+            targets.push({ ...target, strength: pick.strength });
             if (target.n === eligible.at(-1).n || !data.rooms || !result.startSeed) break;
             start = target.n;
             history = pick.history;
@@ -494,10 +496,10 @@
         const first = targets[0];
         const hits = hitFloors.length ? ' If safe, take one red-heart hit on ' + hitFloors.join(', ') + '.' : '';
         const later = targets.slice(1).map(t => name(t.action.item) + ' on ' + t.name);
-        const opening = 'Devil route · ' + (saveFirst ? 'Save your 100% door for ' : 'Aim for ') +
+        const opening = Kind + ' route · ' + (saveFirst ? 'Save your 100% door for ' : 'Aim for ') +
             name(first.action.item) + ' on ' + first.name + '.' + hits + ' ' + protect + first.name + '.' +
-            (later.length ? ' After that purchase, aim for ' + later.join(', then ') + '.' : '');
-        return { opening, targets, tips };
+            (later.length ? ' After that pick, aim for ' + later.join(', then ') + '.' : '');
+        return { kind, opening, targets, tips, strength: Math.max(...targets.map(t => t.strength)) };
     }
 
     function evaluate(result, settings, data, bossName) {
@@ -520,13 +522,19 @@
         }
         const priority = p => quality(p) + (carries.has(p.item) ? 3 : 0) + (protection.has(p.item) ? 1 : 0)
             + (earlyUpgrades.has(p.item) ? 1 : 0) - (risky.has(p.item) ? 3 : 0);
-        const devilPlan = planDevils(result, settings, data, p => active(p.item) ? 0 : priority(p), name);
+        // Lord of the Pit is only flight, so it never justifies steering a route.
+        const dealValue = p => active(p.item) || p.item === 82 ? 0 : priority(p);
+        const devilPlan = planDeals('devil', result, settings, data, dealValue, name);
+        const angelPlan = planDeals('angel', result, settings, data, dealValue, name);
+        // Ties go to Angel: its items cost no health.
+        const dealPlan = { angel: angelPlan, devil: devilPlan }[settings.dealRoute]
+            || (angelPlan && (!devilPlan || angelPlan.strength >= devilPlan.strength) ? angelPlan : devilPlan);
         // A late swap or D4 roll can remove an upgrade after it helped clear
         // earlier floors. Remember it for the 6/6 check without keeping its points.
         const standout = (item, floor) => floor <= 4
             ? priority({ item }) >= 3 || carries.has(item) || protection.has(item) || earlyUpgrades.has(item)
             : priority({ item }) >= 4;
-        let recoveryOption = devilPlan?.targets.some(t => standout(t.action.item, t.n)) || false;
+        let recoveryOption = dealPlan?.targets.some(t => standout(t.action.item, t.n)) || false;
         function diceTips(f, advice) {
             if (!f.plan || crafting) return;
             if (activeItem === 723) {
@@ -760,8 +768,8 @@
                 mentionedPills.add(p.effect);
                 advice.push((p.at || 'Shop') + ' · ' + sentence(p.name.replace('Pill · ', '')) + ' ' + tip);
             }
-            if (devilPlan?.tips.has(f.n)) advice.push(devilPlan.tips.get(f.n));
-            if (f.deals && !devilPlan) {
+            if (dealPlan?.tips.has(f.n)) advice.push(dealPlan.tips.get(f.n));
+            if (f.deals && !dealPlan) {
                 const remaining = which => {
                     if (!f.deals.visit || !f.plan) return f.deals[which]?.pickups || [];
                     return f.plan.offers.filter(o => o.source === which && o.available).map(o => o.p);
@@ -863,7 +871,7 @@
             const opening = early.length ? 'Early picks include ' + sentence(early.join(', ')) : 'The route starts with few upgrades.';
             reasons.push(opening + ' The build lacks a strong early upgrade, and later items offer little relief.');
         }
-        return { score, label: labels[score], reasons, steps, devilPlan };
+        return { score, label: labels[score], reasons, steps, devilPlan, angelPlan, dealPlan };
     }
 
     root.TSA.guide = { evaluate, roomLabel, maxScore: labels.length - 1 };

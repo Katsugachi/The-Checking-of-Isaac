@@ -486,7 +486,7 @@ test('recording the Krampus fight restores later Devil previews and can be undon
 });
 
 test('later Devil recommendations replay purchases and use reduced chances after a door', () => {
-  const guide = walkthrough('B911 XXLJ', { character: 0 }, 8);
+  const guide = walkthrough('B911 XXLJ', { character: 0, dealRoute: 'devil' }, 8);
   const { opening, targets } = guide.devilPlan;
   assert.match(opening, /Twisted Pair.*Dark Matter.*Judas' Shadow/);
   assert.deepEqual(targets.map(t => t.n), [3, 4, 5]);
@@ -905,4 +905,29 @@ test('Spindown updates all Greed shop stands without advancing the purchase stre
   assert.equal(spun.stock[3].price, initial.stock[3].price);
   assert.equal(spun.bought.length, 0);
   assert.equal(spun.preview(3, 1)[0].initSeed, initial.preview(3, 1)[0].initSeed);
+});
+
+test('a D6 roll matches its forecast on a treasure pedestal', () => {
+  const offer = analyze('B911 XXLJ', { character: 0 }).floors[0].plan.offers.find(o => o.available && o.type === 4);
+  const [next] = offer.d6(0);
+  const action = { key: offer.key, item: offer.faces[0].item, face: 0, d6: true };
+  const floor = analyze('B911 XXLJ', { character: 0, actions: { 1: [action] } }).floors[0];
+  assert.equal(floor.plan.offers.find(o => o.key === offer.key).p.item, next);
+});
+
+test('Angel routes are planned and never steer to Lord of the Pit', () => {
+  const guide = walkthrough('B911 XXLJ', { character: 0 }, 8);
+  for (const plan of [guide.devilPlan, guide.angelPlan]) {
+    assert.ok(!plan?.targets.some(t => t.action.item === 82));
+  }
+  assert.ok(guide.dealPlan);
+  console.log(guide.angelPlan?.opening, '|', guide.devilPlan?.opening, '| chosen', guide.dealPlan.kind);
+});
+
+test('a D6 forecast in an unvisited deal room accounts for entering it', () => {
+  const offer = analyze('B911 XXLJ', { character: 0 }).floors[2].plan.offers.find(o => o.key === 'devil:0');
+  const [next] = offer.d6(0);
+  const action = { key: offer.key, item: offer.faces[0].item, face: 0, d6: true };
+  const floor = analyze('B911 XXLJ', { character: 0, actions: { 3: [action] } }).floors[2];
+  assert.equal(floor.plan.offers.find(o => o.key === offer.key).p.item, next);
 });

@@ -268,3 +268,151 @@ button:disabled { opacity: .5; cursor: default; }
     margin-top: 8px;
   }
 }
+
+/* Material 3 Expressive elements, ported from expressive.grenishrai.pro to plain CSS
+   and coloured with this app's palette. */
+:root {
+  --field: #221c17;
+  --tonal: #2b231c;
+  --on-accent: #241a05;
+  --accent-container: #4a3a17;
+  --spring: cubic-bezier(.42, 1.67, .21, .9);
+}
+/* Buttons: tonal pills whose corners tighten while pressed */
+button, select, #seed {
+  min-height: 40px;
+  border: 1px solid transparent;
+  background: var(--tonal);
+}
+button {
+  padding: 0 16px;
+  border-radius: 20px;
+  font-weight: 500;
+  transition: border-radius .35s var(--spring), background-color .15s, color .15s;
+}
+button:hover:not(:disabled) { box-shadow: inset 0 0 0 40px rgba(230, 221, 207, .08); }
+button:active:not(:disabled) { border-radius: 8px; }
+button.filled { background: var(--accent); color: var(--on-accent); }
+button.active { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+button:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Filled fields */
+select, #seed, .advanced-grid input[type="number"], .advanced-grid input:not([type]), .advanced-grid select {
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid var(--line);
+  border-radius: 12px 12px 4px 4px;
+  background: var(--field);
+}
+select:focus, #seed:focus, .advanced-grid input:focus { border-bottom-color: var(--accent); }
+#seed { width: 132px; letter-spacing: .08em; }
+/* Connected button groups */
+.route-switch, .segmented { display: inline-flex; gap: 2px; }
+.route-switch button, .segmented button { border-radius: 8px; }
+.route-switch button:first-child, .segmented button:first-child { border-radius: 20px 8px 8px 20px; }
+.route-switch button:last-child, .segmented button:last-child { border-radius: 8px 20px 20px 8px; }
+.route-switch button.active, .segmented button.active { border-radius: 20px; }
+/* Switches */
+input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  flex: 0 0 44px !important;
+  width: 44px;
+  height: 26px;
+  margin: 0;
+  border: 2px solid var(--muted);
+  border-radius: 13px;
+  background: var(--field);
+  cursor: pointer;
+}
+input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform .35s var(--spring);
+}
+input[type="checkbox"]:checked { border-color: var(--accent); background: var(--accent); }
+input[type="checkbox"]:checked::before { background: var(--on-accent); transform: translateX(18px) scale(1.5); }
+/* Top app bar, menus and cards */
+.topbar { border-bottom: 0; background: var(--panel); border-radius: 0 0 28px 28px; padding: 12px 20px; }
+#advanced > summary { display: flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 20px; background: var(--tonal); color: var(--text); list-style: none; }
+#advanced[open] > summary { background: var(--accent-container); border-radius: 12px; }
+.advanced-grid { border: 0; border-radius: 24px; padding: 20px; gap: 12px 18px; background: #1c1713; }
+.route-cell { border: 0; border-radius: 12px; background: var(--tonal); align-items: center; }
+.route-cell button { min-height: 28px; padding: 0 8px; background: none; border-radius: 14px; }
+.route-cell button.on { background: var(--accent-container); }
+.notice { border: 0; border-radius: 16px; padding: 14px 18px; }
+.floor-nav { gap: 6px; }
+.floor-nav button { min-height: 32px; border-radius: 8px; border-color: var(--line); background: transparent; }
+.floor-nav button.active { border-radius: 16px; background: var(--accent-container); border-color: transparent; color: var(--text); }
+.floor-list { gap: 16px; }
+.floor-card { border: 0; border-radius: 28px; padding: 18px; }
+.floor-card.current { outline: 2px solid var(--accent); }
+.floor-heading h2 { font-size: 22px; }
+.map-wrap { border: 0; border-radius: 20px; }
+.result-block { padding: 12px; border-radius: 16px; background: var(--field); }
+.result-block h3 { font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--accent); }
+.item-icon { border: 0; border-radius: 8px; }
+/* Expandable list items */
+summary { padding: 8px 0; }
+#guide { margin: 8px 0 16px; padding: 4px 20px; border-radius: 24px; background: var(--panel); }
+.inventory { border-top: 1px solid var(--line); }
+.deal-plan { padding: 14px 18px; border-radius: 16px; background: var(--field); }
+.deal-plan.chosen { border-radius: 24px; background: var(--accent-container); }
+.d6-forecast:not(:empty) { padding: 10px 14px; border-radius: 16px; background: var(--field); }
+@media (max-width: 900px) { .floor-card { border-radius: 20px; padding: 12px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; } }
+#guide-body .segmented { display: flex; margin: 10px 0; }
+
+/* Constraints panel: a 12-column grid so save, numbers, switches and floors each get a tidy row */
+.advanced-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px 16px; align-items: center; width: min(820px, calc(100vw - 28px)); max-height: calc(100dvh - 90px); overflow: auto; }
+.advanced-grid > * { grid-column: span 3; min-width: 0; }
+.advanced-grid label { gap: 10px; white-space: normal; line-height: 1.25; }
+.advanced-grid select, .advanced-grid input[type="number"], .advanced-grid input:not([type]):not([type="checkbox"]) { height: 40px; min-height: 40px; padding: 0 12px; }
+.advanced-grid label > select, .advanced-grid label > input[type="number"] { flex: 1; width: 100%; min-width: 0; }
+#save-file { min-height: 40px; padding: 6px 16px; }
+#save-status { grid-column: span 6; font-size: 12px; line-height: 1.35; }
+#forget-save:not([hidden]) + #save-status { grid-column: span 3; }
+.advanced-grid label:has(input[type="number"]) { grid-column: span 4; }
+.advanced-grid label.wide, .advanced-grid .route-grid { grid-column: 1 / -1; }
+.route-grid { gap: 6px; }
+.route-cell { min-height: 36px; padding: 2px 4px 2px 12px; }
+#seed:focus-visible { outline: 0; border-bottom-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+@media (max-width: 900px) {
+  .advanced-grid { width: auto; max-height: calc(100dvh - 180px); }
+  .advanced-grid > *, #save-status, #forget-save:not([hidden]) + #save-status { grid-column: span 6; }
+  .advanced-grid #save-status { grid-column: 1 / -1; }
+  .advanced-grid label:has(input[type="number"]) { grid-column: span 4; }
+  .advanced-grid label.wide, .advanced-grid .route-grid { grid-column: 1 / -1; }
+}
+@media (max-width: 500px) {
+  .advanced-grid { padding: 14px; gap: 12px; }
+  .advanced-grid label:has(input[type="number"]) { flex-direction: column; align-items: stretch; gap: 4px; }
+  .advanced-grid label:has(input[type="number"]) > input { flex: none; }
+}
+
+/* Full-width layout fixes */
+#guide-body { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 32px; align-items: start; }
+#guide-body > * { min-width: 0; }
+#guide-body > .steps { margin-top: 12px; }
+@media (min-width: 1100px) { #guide-body { grid-template-columns: repeat(2, minmax(0, 1fr)); } #guide-body > .steps { margin-top: 0; } }
+.floor-details > label { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--field); color: var(--accent); font-size: 13px; font-weight: 600; }
+.floor-details > label select { width: 100%; background: var(--tonal); color: var(--text); font-weight: 400; }
+.inventory .compact-list { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 4px 20px; }
+.map-wrap { align-self: start; min-height: 344px; }
+.restocks li > * { display: inline-flex; vertical-align: middle; }
+@media (max-width: 1150px) { .map-wrap { align-self: stretch; min-height: 0; } }
+@media (max-width: 600px) {
+  .topbar { position: relative; }
+  .floor-card { scroll-margin-top: 8px; }
+}
+@media (max-width: 400px) { .map-grid { zoom: .68; } }
+@media (max-width: 360px) { .map-grid { zoom: .56; } }
+.eden-panel { align-items: center; gap: 8px 20px; margin-bottom: 16px; padding: 14px 18px; border-radius: 20px; background: var(--panel); }
+@media (max-height: 480px) {
+  .advanced-grid { width: 100%; max-height: none; }
+}
